@@ -10,6 +10,8 @@ struct RemoteView: View {
     @AppStorage(TypingLanguage.defaultsKey) private var typingLanguage = TypingLanguage.de
     @State private var showsSendText = false
     @State private var screenFocusRequest = 0
+    @State private var zoomScale: CGFloat = 1
+    @State private var zoomResetRequest = 0
     @AppStorage(PadKeymap.swapISOKeysDefaultsKey) private var swapISOKeys = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -19,8 +21,11 @@ struct RemoteView: View {
                              showsSoftwareKeyboard: $showsSoftwareKeyboard,
                              typingLanguage: typingLanguage.rawValue,
                              swapISOKeys: swapISOKeys,
-                             focusRequest: screenFocusRequest)
+                             focusRequest: screenFocusRequest,
+                             zoomResetRequest: zoomResetRequest,
+                             onZoomChange: { zoomScale = $0 })
                 .ignoresSafeArea(.container, edges: showsKeyBar ? .horizontal : [.horizontal, .bottom])
+                .overlay(alignment: .bottomTrailing) { zoomBadge }
             // Sitzt über der Bildschirmtastatur, wenn die eingeblendet ist.
             if showsKeyBar {
                 KeyBarView(remote: remote, targetOS: $targetOS) { showsSendText = true }
@@ -105,6 +110,25 @@ struct RemoteView: View {
             Toggle("^ und < tauschen", isOn: $swapISOKeys)
         } label: {
             Label("Einstellungen", systemImage: "gearshape")
+        }
+    }
+
+    /// Nur sichtbar, wenn gezoomt: Faktor anzeigen, Tippen passt wieder ein.
+    @ViewBuilder
+    private var zoomBadge: some View {
+        if zoomScale > 1.01 {
+            Button {
+                zoomResetRequest += 1
+            } label: {
+                Label("\(Double(zoomScale).formatted(.number.precision(.fractionLength(1))))× · Einpassen",
+                      systemImage: "arrow.down.right.and.arrow.up.left")
+                    .font(.callout)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(10)
         }
     }
 

@@ -8,16 +8,22 @@ import UIKit
 ///   - Ziehen = Mauszeiger folgt dem Finger
 ///   - Halten, dann ziehen = Ziehen mit gedrückter linker Taste
 ///   - Zwei Finger tippen = Rechtsklick, zwei Finger ziehen = Scrollen
+///   - Zwei Finger spreizen/zusammenziehen = Zoom (1…5×); danach verschiebt Ziehen mit zwei
+///     Fingern den Ausschnitt. Ob eine Zwei-Finger-Geste zoomt oder scrollt, entscheidet sich
+///     am Anfang: erst Abstand ändern = Zoom, erst gemeinsam bewegen = Scrollen.
+///   - Gezoomt: Kommt Finger oder Zeiger an den Rand, wandert der Ausschnitt mit.
 /// Trackpad/Maus: Zeiger, Links-/Rechts-/Mittelklick und Scrollen direkt; der lokale Zeiger
 /// wird über dem Bild ausgeblendet, man sieht den des Zielrechners.
 /// Hardware-Tastatur: alle Tasten, die iPadOS an die App gibt (nicht ⌘⇥, ⌘Leertaste, Globus …).
 /// Bildschirmtastatur: Text über `/api/hid/paste`, Löschtaste als Backspace.
-final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate {
+final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate, UIGestureRecognizerDelegate {
     weak var remote: RemoteController?
     var typingLanguage = "de"
     var swapISOKeys = false
     /// Meldet, wenn der Nutzer die Bildschirmtastatur selbst ausblendet.
     var onSoftwareKeyboardDismissed: (() -> Void)?
+    /// Meldet den Zoomfaktor (1 = eingepasst).
+    var onZoomChange: ((CGFloat) -> Void)?
 
     var showsSoftwareKeyboard: Bool {
         get { softwareKeyboardVisible }
@@ -30,6 +36,21 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     private var softwareKeyboardVisible = false
 
     private var imageSize: CGSize = .zero
+    private let videoLayer = CALayer()
+    /// Lage des Bildes in View-Koordinaten; bei Zoom 1 = eingepasst (Aspect-Fit).
+    private var videoFrame: CGRect = .zero
+    private var lastLayoutBounds: CGRect = .zero
+    private(set) var zoomScale: CGFloat = 1
+    private let maxZoom: CGFloat = 5
+
+    private enum TwoFingerMode { case undecided, zoom, scroll }
+    private var twoFingerMode = TwoFingerMode.undecided
+    private weak var pinch: UIPinchGestureRecognizer?
+    private weak var twoFingerPan: UIPanGestureRecognizer?
+    private weak var twoFingerTap: UITapGestureRecognizer?
+
+    private var autoPanPoint: CGPoint?
+    private var displayLink: CADisplayLink?
     private var pointerButtons: UIEvent.ButtonMask = []
     private var scrollAccumulator: CGFloat = 0
     private let scrollThreshold: CGFloat = 16
@@ -40,8 +61,10 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
-        layer.contentsGravity = .resizeAspect
-        layer.magnificationFilter = .linear
+        clipsToBounds = true
+        videoLayer.contentsGravity = .resizeAspect
+        videoLayer.magnificationFilter = .linear
+        layer.addSublayer(videoLayer)
         isMultipleTouchEnabled = true
         inputAssistantItem.leadingBarButtonGroups = []
         inputAssistantItem.trailingBarButtonGroups = []
@@ -52,15 +75,19 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     required init?(coder: NSCoder) { fatalError("init(coder:) not used") }
 
     func display(_ image: CGImage) {
-        imageSize = CGSize(width: image.width, height: image.height)
+        let size = CGSize(width: image.width, height: image.height)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer.contents = image
+        if size != imageSize {
+            imageSize = size
+            relayoutVideo()
+        }
+        videoLayer.contents = image
         CATransaction.commit()
     }
 
-    /// Rechteck, in dem das Bild bei Aspect-Fit tatsächlich liegt.
-    private var imageRect: CGRect {
+    /// Rechteck, in dem das Bild bei Aspect-Fit (Zoom 1) liegt.
+    private var fitRect: CGRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return bounds }
         let scale = min(bounds.width / imageSize.width, bounds.height / imageSize.height)
         let size = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
@@ -69,7 +96,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     }
 
     private func sendPosition(_ point: CGPoint) {
-        let rect = imageRect
+        let rect = videoFrame
         guard rect.width > 0, rect.height > 0 else { return }
         remote?.mouseMove(nx: (point.x - rect.minX) / rect.width,
                           ny: (point.y - rect.minY) / rect.height)
@@ -77,7 +104,121 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window == nil { stopAutoPan() }   // CADisplayLink hält die View sonst fest
         if window != nil { DispatchQueue.main.async { [weak self] in self?.becomeFirstResponder() } }
+    }
+
+    // MARK: Zoom
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if bounds != lastLayoutBounds { relayoutVideo() }
+    }
+
+    /// Nach Drehen, Tastatur ein/aus oder neuer Auflösung: Zoom behalten, der Bildpunkt in der
+    /// Mitte bleibt in der Mitte.
+    private func relayoutVideo() {
+        let fit = fitRect
+        defer { lastLayoutBounds = bounds }
+        guard fit.width > 0, fit.height > 0 else { return }
+        var anchor = CGPoint(x: 0.5, y: 0.5)
+        if videoFrame.width > 0, videoFrame.height > 0, lastLayoutBounds.width > 0 {
+            anchor = CGPoint(x: (lastLayoutBounds.midX - videoFrame.minX) / videoFrame.width,
+                             y: (lastLayoutBounds.midY - videoFrame.minY) / videoFrame.height)
+        }
+        let size = CGSize(width: fit.width * zoomScale, height: fit.height * zoomScale)
+        setVideoFrame(CGRect(x: bounds.midX - anchor.x * size.width,
+                             y: bounds.midY - anchor.y * size.height,
+                             width: size.width, height: size.height))
+    }
+
+    /// Hält das Bild im sichtbaren Bereich; kleiner als die View → zentriert.
+    private func clamped(_ frame: CGRect) -> CGRect {
+        var frame = frame
+        if frame.width <= bounds.width {
+            frame.origin.x = bounds.midX - frame.width / 2
+        } else {
+            frame.origin.x = min(bounds.minX, max(bounds.maxX - frame.width, frame.origin.x))
+        }
+        if frame.height <= bounds.height {
+            frame.origin.y = bounds.midY - frame.height / 2
+        } else {
+            frame.origin.y = min(bounds.minY, max(bounds.maxY - frame.height, frame.origin.y))
+        }
+        return frame
+    }
+
+    private func setVideoFrame(_ frame: CGRect, animated: Bool = false) {
+        videoFrame = clamped(frame)
+        CATransaction.begin()
+        if animated {
+            CATransaction.setAnimationDuration(0.25)
+        } else {
+            CATransaction.setDisableActions(true)
+        }
+        videoLayer.frame = videoFrame
+        CATransaction.commit()
+    }
+
+    private func zoom(by factor: CGFloat, around point: CGPoint) {
+        let fit = fitRect
+        guard fit.width > 0 else { return }
+        let newScale = min(maxZoom, max(1, zoomScale * factor))
+        let effective = newScale / zoomScale
+        guard effective != 1 else { return }
+        zoomScale = newScale
+        setVideoFrame(CGRect(x: point.x + (videoFrame.minX - point.x) * effective,
+                             y: point.y + (videoFrame.minY - point.y) * effective,
+                             width: fit.width * newScale, height: fit.height * newScale))
+        onZoomChange?(zoomScale)
+    }
+
+    private func pan(by translation: CGPoint) {
+        setVideoFrame(videoFrame.offsetBy(dx: translation.x, dy: translation.y))
+    }
+
+    func resetZoom(animated: Bool = true) {
+        zoomScale = 1
+        setVideoFrame(fitRect, animated: animated)
+        onZoomChange?(1)
+    }
+
+    // MARK: Ausschnitt folgt Finger/Zeiger am Rand
+
+    private let autoPanMargin: CGFloat = 48
+    private let autoPanMaxSpeed: CGFloat = 900   // Punkte pro Sekunde ganz am Rand
+
+    private func setAutoPanPoint(_ point: CGPoint?) {
+        autoPanPoint = point
+        if let point, zoomScale > 1, autoPanVelocity(at: point) != .zero, displayLink == nil {
+            let link = CADisplayLink(target: self, selector: #selector(autoPanTick))
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        }
+    }
+
+    private func autoPanVelocity(at point: CGPoint) -> CGPoint {
+        func axis(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
+            if value < low + autoPanMargin { return (low + autoPanMargin - value) / autoPanMargin * autoPanMaxSpeed }
+            if value > high - autoPanMargin { return -(value - (high - autoPanMargin)) / autoPanMargin * autoPanMaxSpeed }
+            return 0
+        }
+        return CGPoint(x: axis(point.x, bounds.minX, bounds.maxX), y: axis(point.y, bounds.minY, bounds.maxY))
+    }
+
+    @objc private func autoPanTick(_ link: CADisplayLink) {
+        guard let point = autoPanPoint, zoomScale > 1 else { return stopAutoPan() }
+        let velocity = autoPanVelocity(at: point)
+        let dt = CGFloat(link.targetTimestamp - link.timestamp)
+        let before = videoFrame
+        pan(by: CGPoint(x: velocity.x * dt, y: velocity.y * dt))
+        guard videoFrame != before else { return stopAutoPan() }   // Rand erreicht
+        sendPosition(point)   // unter dem ruhenden Finger liegt jetzt ein anderer Bildpunkt
+    }
+
+    private func stopAutoPan() {
+        displayLink?.invalidate()
+        displayLink = nil
     }
 
     // MARK: Gesten (Finger, Stift, Trackpad-Scrollen, Hover)
@@ -101,10 +242,20 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         pan.allowedTouchTypes = direct
         pan.require(toFail: longPress)
 
-        let twoFingerPan = UIPanGestureRecognizer(target: self, action: #selector(handleScroll))
+        let twoFingerPan = UIPanGestureRecognizer(target: self, action: #selector(handleTwoFingerPan))
         twoFingerPan.minimumNumberOfTouches = 2
         twoFingerPan.maximumNumberOfTouches = 2
         twoFingerPan.allowedTouchTypes = direct
+        twoFingerPan.delegate = self
+
+        // Finger und Trackpad-Pinch
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch))
+        pinch.allowedTouchTypes = direct + [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        pinch.delegate = self
+        twoFingerTap.delegate = self
+        self.pinch = pinch
+        self.twoFingerPan = twoFingerPan
+        self.twoFingerTap = twoFingerTap
 
         // Nur Scroll-Ereignisse von Trackpad/Mausrad, keine Berührungen.
         let wheel = UIPanGestureRecognizer(target: self, action: #selector(handleScroll))
@@ -113,7 +264,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
 
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleHover))
 
-        [tap, twoFingerTap, longPress, pan, twoFingerPan, wheel, hover].forEach(addGestureRecognizer)
+        [tap, twoFingerTap, longPress, pan, twoFingerPan, pinch, wheel, hover].forEach(addGestureRecognizer)
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -130,45 +281,119 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     }
 
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        let point = gesture.location(in: self)
         switch gesture.state {
         case .began:
-            sendPosition(gesture.location(in: self))
+            sendPosition(point)
             remote?.mouseButton(.left, down: true)
+            setAutoPanPoint(point)
         case .changed:
-            sendPosition(gesture.location(in: self))
+            sendPosition(point)
+            setAutoPanPoint(point)
         case .ended, .cancelled, .failed:
             remote?.mouseButton(.left, down: false)
+            setAutoPanPoint(nil)
         default:
             break
         }
     }
 
     @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
-        sendPosition(gesture.location(in: self))
+        let point = gesture.location(in: self)
+        sendPosition(point)
+        setAutoPanPoint(gesture.state == .began || gesture.state == .changed ? point : nil)
     }
 
     @objc private func handleHover(_ gesture: UIHoverGestureRecognizer) {
         if gesture.state == .began || gesture.state == .changed {
-            sendPosition(gesture.location(in: self))
+            let point = gesture.location(in: self)
+            sendPosition(point)
+            setAutoPanPoint(point)
+        } else {
+            setAutoPanPoint(nil)
         }
     }
 
+    /// Trackpad/Mausrad
     @objc private func handleScroll(_ gesture: UIPanGestureRecognizer) {
         switch gesture.state {
         case .began:
             scrollAccumulator = 0
             sendPosition(gesture.location(in: self))   // Rad wirkt dort, wo der Zeiger steht
         case .changed:
-            // Finger nach unten = Inhalt nach unten = Rad hoch (+), wie beim Wischen gewohnt.
-            scrollAccumulator += gesture.translation(in: self).y
+            scrollRemote(by: gesture.translation(in: self).y)
             gesture.setTranslation(.zero, in: self)
-            let steps = Int(scrollAccumulator / scrollThreshold)
-            guard steps != 0 else { return }
-            scrollAccumulator -= CGFloat(steps) * scrollThreshold
-            remote?.scroll(steps: steps)
         default:
             break
         }
+    }
+
+    /// Finger nach unten = Inhalt nach unten = Rad hoch (+), wie beim Wischen gewohnt.
+    private func scrollRemote(by deltaY: CGFloat) {
+        scrollAccumulator += deltaY
+        let steps = Int(scrollAccumulator / scrollThreshold)
+        guard steps != 0 else { return }
+        scrollAccumulator -= CGFloat(steps) * scrollThreshold
+        remote?.scroll(steps: steps)
+    }
+
+    // MARK: Zwei Finger: Zoom oder Scrollen
+
+    private let pinchThreshold: CGFloat = 0.08   // 8 % Abstandsänderung = Zoom
+    private let scrollDecisionDistance: CGFloat = 12
+
+    private func isActive(_ gesture: UIGestureRecognizer?) -> Bool {
+        gesture?.state == .began || gesture?.state == .changed
+    }
+
+    @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            if !isActive(twoFingerPan) { twoFingerMode = .undecided }
+        case .changed:
+            if twoFingerMode == .undecided, abs(gesture.scale - 1) > pinchThreshold {
+                twoFingerMode = .zoom
+            }
+            guard twoFingerMode == .zoom else { return }   // bis zur Entscheidung sammelt sich scale
+            zoom(by: gesture.scale, around: gesture.location(in: self))
+            gesture.scale = 1
+        case .ended, .cancelled:
+            if zoomScale < 1.05, zoomScale != 1 { resetZoom() }   // knapp über 1 → einrasten
+        default:
+            break
+        }
+    }
+
+    @objc private func handleTwoFingerPan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            if !isActive(pinch) { twoFingerMode = .undecided }
+            scrollAccumulator = 0
+        case .changed:
+            let translation = gesture.translation(in: self)
+            switch twoFingerMode {
+            case .zoom:
+                pan(by: translation)
+            case .scroll:
+                scrollRemote(by: translation.y)
+            case .undecided:
+                let pinchScale = isActive(pinch) ? pinch?.scale ?? 1 : 1
+                guard hypot(translation.x, translation.y) > scrollDecisionDistance,
+                      abs(pinchScale - 1) <= pinchThreshold else { return }
+                twoFingerMode = .scroll
+                sendPosition(gesture.location(in: self))   // Rad wirkt dort, wo die Finger sind
+                scrollRemote(by: translation.y)
+            }
+            gesture.setTranslation(.zero, in: self)
+        default:
+            break
+        }
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        let group: [UIGestureRecognizer?] = [pinch, twoFingerPan, twoFingerTap]
+        return group.contains { $0 === gestureRecognizer } && group.contains { $0 === other }
     }
 
     // MARK: Trackpad/Maus-Klicks
@@ -198,7 +423,9 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     @discardableResult
     private func handlePointer(_ touches: Set<UITouch>, _ event: UIEvent?) -> Bool {
         guard let touch = touches.first(where: { $0.type == .indirectPointer }), let event else { return false }
-        sendPosition(touch.location(in: self))
+        let point = touch.location(in: self)
+        sendPosition(point)
+        setAutoPanPoint(touch.phase == .ended || touch.phase == .cancelled ? nil : point)
         // Am Ende eines Klicks ist die Taste in buttonMask schon losgelassen.
         updateButtons(touch.phase == .ended ? [] : event.buttonMask)
         return true
@@ -296,8 +523,14 @@ struct RemoteScreenView: UIViewRepresentable {
     var swapISOKeys: Bool
     /// Hochzählen, damit die View wieder First Responder wird (z. B. nach einem Sheet).
     var focusRequest = 0
+    /// Hochzählen, um auf „eingepasst“ zurückzuzoomen.
+    var zoomResetRequest = 0
+    var onZoomChange: (CGFloat) -> Void = { _ in }
 
-    final class Coordinator { var focusRequest = 0 }
+    final class Coordinator {
+        var focusRequest = 0
+        var zoomResetRequest = 0
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -314,6 +547,10 @@ struct RemoteScreenView: UIViewRepresentable {
             context.coordinator.focusRequest = focusRequest
             DispatchQueue.main.async { view.becomeFirstResponder() }
         }
+        if context.coordinator.zoomResetRequest != zoomResetRequest {
+            context.coordinator.zoomResetRequest = zoomResetRequest
+            view.resetZoom()
+        }
     }
 
     private func update(_ view: RemoteScreenUIView) {
@@ -321,6 +558,7 @@ struct RemoteScreenView: UIViewRepresentable {
         view.typingLanguage = typingLanguage
         view.swapISOKeys = swapISOKeys
         view.onSoftwareKeyboardDismissed = { showsSoftwareKeyboard = false }
+        view.onZoomChange = onZoomChange
         view.showsSoftwareKeyboard = showsSoftwareKeyboard
     }
 }

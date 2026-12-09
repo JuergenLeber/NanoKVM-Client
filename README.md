@@ -90,6 +90,11 @@ installed on this device“). Immer die Version aus `Debug-iphoneos` installiere
 
 - **Finger:** Tippen = Linksklick, Ziehen = Zeiger bewegen, Halten und Ziehen = Ziehen mit
   linker Taste, zwei Finger tippen = Rechtsklick, zwei Finger ziehen = Scrollen.
+- **Zoom:** Zwei Finger spreizen/zusammenziehen (oder Trackpad-Pinch) zoomt bis 5×, danach
+  verschiebt Ziehen mit zwei Fingern den Ausschnitt. Ob eine Zwei-Finger-Geste zoomt oder scrollt,
+  entscheidet der Anfang: erst Abstand ändern = Zoom, erst gemeinsam bewegen = Scrollen am
+  Zielrechner. Kommt Finger oder Zeiger an den Rand, wandert der Ausschnitt mit. Unten rechts
+  zeigt eine Plakette den Faktor, Antippen passt das Bild wieder ein.
 - **Trackpad/Maus:** Zeiger, Links-/Rechts-/Mittelklick und Scrollen direkt; der lokale Zeiger
   wird über dem Bild ausgeblendet.
 - **Hardware-Tastatur:** wird immer weitergeleitet. iPadOS behält einige Kürzel selbst
