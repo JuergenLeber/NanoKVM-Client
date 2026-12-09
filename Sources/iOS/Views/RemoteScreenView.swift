@@ -328,9 +328,10 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         }
     }
 
-    /// Finger nach unten = Inhalt nach unten = Rad hoch (+), wie beim Wischen gewohnt.
+    /// Finger nach unten = Rad runter (−). Am Gerät ausprobiert: so fühlt es sich richtig an,
+    /// die umgekehrte Richtung war verkehrt herum.
     private func scrollRemote(by deltaY: CGFloat) {
-        scrollAccumulator += deltaY
+        scrollAccumulator -= deltaY
         let steps = Int(scrollAccumulator / scrollThreshold)
         guard steps != 0 else { return }
         scrollAccumulator -= CGFloat(steps) * scrollThreshold
