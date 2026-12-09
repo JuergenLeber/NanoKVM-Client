@@ -15,6 +15,7 @@ Status: early version, works on Mac and iPad; not every feature has been tested 
 - Absolute mouse including right/middle click and scrolling
 - iPhone/iPad: touch, trackpad/mouse and hardware keyboard, key bar with sticky modifiers and shortcuts,
   pinch to zoom
+- Zoom on the Mac too (trackpad pinch, ⌘+ / ⌘− / ⌘0)
 - Send text and passwords to the target
 - Password stored in the Keychain
 - UI in English and German (follows the system language)
@@ -53,6 +54,11 @@ Xcode projects. For proper code completion set up `xcode-build-server`
   (System Settings → Privacy & Security → Accessibility). Restart the app afterwards.
 - When the app goes to the background (click into another window), capturing ends automatically
   and all keys are released on the target.
+- **Zoom:** pinch on the trackpad (around the pointer, up to 5×), two-finger double tap toggles
+  fit/2×, or View → Zoom In/Out/Fit to Window (⌘+ / ⌘− / ⌘0) and the toolbar buttons. While the
+  keyboard is captured, ⌘+ etc. go to the target – use the trackpad or toolbar then. When zoomed,
+  the view pans along as the pointer nears an edge; the badge at the bottom right shows the factor
+  and fits the picture again on click. Scrolling still goes to the target.
 
 ## Sending text and passwords
 
@@ -133,5 +139,5 @@ icon set (rounded square with margin and shadow) into the asset catalogs.
 - [ ] Automatic reconnect (video and WebSocket)
 - [ ] H.264 with VideoToolbox (`/api/stream/h264/direct` or WebRTC via `/api/stream/h264`)
 - [ ] Manage multiple devices, Bonjour discovery
-- [ ] macOS: menu commands, full screen, hide the local pointer over the picture, zoom
+- [ ] macOS: menu commands, full screen, hide the local pointer over the picture
 - [ ] Virtual media (mount ISO), ATX power/reset via the REST API

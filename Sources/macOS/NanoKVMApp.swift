@@ -8,7 +8,10 @@ struct NanoKVMApp: App {
                 .frame(minWidth: 640, minHeight: 400)
         }
         .windowToolbarStyle(.unifiedCompact)
-        .commands { KeyboardCommands() }
+        .commands {
+            KeyboardCommands()
+            ZoomCommands()
+        }
     }
 }
 

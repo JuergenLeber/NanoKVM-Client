@@ -6,6 +6,7 @@ struct RemoteView: View {
 
     @State private var keyboardCapture: KeyboardCaptureController
     @State private var showsSendText = false
+    @State private var zoom = MacZoomController()
 
     init(remote: RemoteController, onDisconnect: @escaping () -> Void) {
         self.remote = remote
@@ -14,10 +15,23 @@ struct RemoteView: View {
     }
 
     var body: some View {
-        RemoteScreenView(remote: remote) { keyboardCapture.start() }
+        RemoteScreenView(remote: remote, zoom: zoom) { keyboardCapture.start() }
             .overlay(alignment: .top) { statusBanner }
+            .overlay(alignment: .bottomTrailing) { zoomBadge }
+            .focusedSceneValue(\.zoomController, zoom)
             .toolbar {
                 ToolbarItemGroup {
+                    ControlGroup {
+                        Button { zoom.zoomOut() } label: {
+                            Label("Zoom Out", systemImage: "minus.magnifyingglass")
+                        }
+                        .disabled(zoom.scale <= 1)
+                        Button { zoom.zoomIn() } label: {
+                            Label("Zoom In", systemImage: "plus.magnifyingglass")
+                        }
+                    }
+                    .help("Zoom: pinch on the trackpad or ⌘+ / ⌘− / ⌘0")
+
                     Button {
                         keyboardCapture.toggle()
                     } label: {
@@ -57,6 +71,25 @@ struct RemoteView: View {
                 keyboardCapture.stop()
                 remote.disconnect()
             }
+    }
+
+    /// Only visible while zoomed: shows the factor, clicking fits the picture again.
+    @ViewBuilder
+    private var zoomBadge: some View {
+        if zoom.scale > 1.01 {
+            Button {
+                zoom.fit()
+            } label: {
+                Label("\(Double(zoom.scale).formatted(.number.precision(.fractionLength(1))))× · Fit",
+                      systemImage: "arrow.down.right.and.arrow.up.left")
+                    .font(.callout)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(10)
+        }
     }
 
     @ViewBuilder
