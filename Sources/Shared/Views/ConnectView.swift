@@ -15,6 +15,11 @@ struct ConnectView: View {
         Form {
             Section("NanoKVM") {
                 TextField("Adresse (IP oder Hostname)", text: $host)
+                    #if os(iOS)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    #endif
                 Toggle("HTTPS", isOn: $useHTTPS)
                 if useHTTPS {
                     Toggle("Selbstsigniertes Zertifikat erlauben", isOn: $allowSelfSigned)
@@ -22,6 +27,10 @@ struct ConnectView: View {
             }
             Section("Anmeldung") {
                 TextField("Benutzer", text: $username)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    #endif
                 SecureField("Passwort", text: $password)
                 Toggle("Passwort im Schlüsselbund speichern", isOn: $savePassword)
             }

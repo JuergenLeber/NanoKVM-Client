@@ -7,3 +7,4 @@ DerivedData/
 buildServer.json
 .swiftpm/
 Sources/macOS/Info.plist
+Sources/iOS/Info.plist

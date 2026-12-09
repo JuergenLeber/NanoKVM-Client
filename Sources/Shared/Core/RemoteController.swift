@@ -58,6 +58,7 @@ final class RemoteController {
     }
 
     func disconnect() {
+        typingQueue.removeAll()
         releaseAll()
         video.stop()
         hid.disconnect()
@@ -89,6 +90,61 @@ final class RemoteController {
         hid.sendKeyboard(report.bytes)
         report.reset()
         hid.sendKeyboard(report.bytes)
+    }
+
+    /// Modifier allein drücken und loslassen (z. B. Windows-Taste).
+    func tapModifier(_ bit: UInt8) {
+        modifier(bit, down: true)
+        modifier(bit, down: false)
+    }
+
+    // MARK: Text tippen (Bildschirmtastatur)
+
+    private enum TypingItem {
+        case text(String, language: String)
+        case key(UInt8)
+    }
+
+    @ObservationIgnored private var typingQueue: [TypingItem] = []
+    @ObservationIgnored private var isTyping = false
+
+    /// Text über `/api/hid/paste` tippen. Reihenfolge bleibt erhalten, auch gemischt mit `typeKey`;
+    /// Zeichen, die während einer laufenden Anfrage kommen, werden zu einer Anfrage zusammengefasst.
+    @MainActor
+    func type(_ text: String, language: String) {
+        if case .text(let pending, let pendingLanguage)? = typingQueue.last,
+           pendingLanguage == language, pending.count + text.count <= 1000 {
+            typingQueue[typingQueue.count - 1] = .text(pending + text, language: language)
+        } else {
+            typingQueue.append(.text(text, language: language))
+        }
+        drainTypingQueue()
+    }
+
+    /// Einzelne Taste in derselben Warteschlange wie `type` (z. B. Backspace).
+    @MainActor
+    func typeKey(_ usage: UInt8) {
+        typingQueue.append(.key(usage))
+        drainTypingQueue()
+    }
+
+    @MainActor
+    private func drainTypingQueue() {
+        guard !isTyping, !typingQueue.isEmpty else { return }
+        isTyping = true
+        let item = typingQueue.removeFirst()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            switch item {
+            case .text(let text, let language):
+                do { try await self.session.paste(text, language: language) }
+                catch { print("[RemoteController] paste error: \(error)") }
+            case .key(let usage):
+                self.tap(usage)
+            }
+            self.isTyping = false
+            self.drainTypingQueue()
+        }
     }
 
     func releaseAll() {

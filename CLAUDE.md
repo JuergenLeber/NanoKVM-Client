@@ -1,6 +1,6 @@
 # CLAUDE.md – NanoKVM Client
 
-Native Client für den Sipeed NanoKVM (nicht Pro). Ziel: macOS zuerst, später iOS/iPadOS,
+Native Client für den Sipeed NanoKVM (nicht Pro). Ziel: macOS, iPadOS und iOS,
 evtl. Android/Windows separat. Server-Code und Web-UI liegen im Fork github.com/JuergenLeber/NanoKVM
 (`server/` in Go, `web/` in React/TS) – bei Protokollfragen dort nachsehen, nicht raten.
 
@@ -10,7 +10,8 @@ evtl. Android/Windows separat. Server-Code und Web-UI liegen im Fork github.com/
   Neue Dateien unter `Sources/` werden nach `xcodegen generate` automatisch aufgenommen.
 - Bauen: `xcodegen generate && xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM -derivedDataPath build build`
 - Swift 5-Modus, macOS 14+, SwiftUI + AppKit, `@Observable`. Keine Fremdabhängigkeiten bisher.
-- `Sources/Shared` = plattformunabhängig (kein AppKit/UIKit!), `Sources/macOS` = AppKit-Schicht.
+- `Sources/Shared` = plattformunabhängig (kein AppKit/UIKit!), `Sources/macOS` = AppKit-Schicht,
+  `Sources/iOS` = UIKit-Schicht (iPhone + iPad, Target `NanoKVM-iOS`).
 - App ist NICHT sandboxed (CGEventTap braucht Bedienungshilfen). Hardened Runtime an.
 - UI-Texte auf Deutsch.
 
@@ -40,3 +41,10 @@ evtl. Android/Windows separat. Server-Code und Web-UI liegen im Fork github.com/
   solange die App aktiv ist; Fallback `NSEvent.addLocalMonitorForEvents`. Freigabe: ⌃⌥⎋.
 - `MacKeymap`: kVK-Codes → HID-Usages, Modifier links/rechts über NX_DEVICE*-Bits in den Flags.
 - Beim Ende des Abfangens immer `RemoteController.releaseAll()` → keine hängenden Tasten.
+
+## Eingabe iPad
+
+- `RemoteScreenUIView`: First Responder; `pressesBegan/Ended` → `UIKey.keyCode` ist schon die
+  HID-Usage (`PadKeymap`). Leere `inputView` unterdrückt die Bildschirmtastatur, bis sie gewollt ist.
+- Bildschirmtastatur (`UIKeyInput.insertText`) → `RemoteController.type` → `/api/hid/paste` (seriell).
+- `UIApplicationSupportsIndirectInputEvents` muss an bleiben, sonst kein Rechtsklick per Trackpad.

@@ -1,4 +1,4 @@
-# NanoKVM Client (macOS)
+# NanoKVM Client (macOS, iPadOS, iOS)
 
 Native SwiftUI-App für den Sipeed NanoKVM. Zeigt das Bild des Zielrechners und schickt **alle**
 Tastendrücke weiter, auch Systemkürzel wie ⌘⇥, ⌘Space oder ⌘Q, die der Browser nicht durchlässt.
@@ -47,6 +47,20 @@ Starten von Xcode-Projekten. Für saubere Autovervollständigung `xcode-build-se
 - Wechselt die App in den Hintergrund (Klick in ein anderes Fenster), endet das Abfangen automatisch
   und alle Tasten werden am Zielrechner losgelassen.
 
+## iPad und iPhone
+
+Bauen: Schema **NanoKVM-iOS** in Xcode, oder
+`xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM-iOS -destination 'generic/platform=iOS Simulator' -derivedDataPath build build`.
+
+- **Finger:** Tippen = Linksklick, Ziehen = Zeiger bewegen, Halten und Ziehen = Ziehen mit
+  linker Taste, zwei Finger tippen = Rechtsklick, zwei Finger ziehen = Scrollen.
+- **Trackpad/Maus:** Zeiger, Links-/Rechts-/Mittelklick und Scrollen direkt; der lokale Zeiger
+  wird über dem Bild ausgeblendet.
+- **Hardware-Tastatur:** wird immer weitergeleitet. iPadOS behält einige Kürzel selbst
+  (⌘⇥, ⌘Leertaste, ⌘H, Globus-Kürzel); dafür gibt es das Menü *Sondertasten*.
+- **Bildschirmtastatur:** Tippt über `/api/hid/paste`. Dafür muss unter *Einstellungen* das
+  Layout des Zielrechners stimmen (Deutsch/Englisch/Französisch).
+
 ## Bekannte Punkte / nächste Schritte
 
 - [ ] Kompilieren und am Gerät testen (Login, Video, Tasten, Maus)
@@ -60,4 +74,3 @@ Starten von Xcode-Projekten. Für saubere Autovervollständigung `xcode-build-se
 - [ ] Mehrere Geräte verwalten, Bonjour-Suche
 - [ ] Menü-Befehle, Vollbild, lokalen Mauszeiger über dem Bild ausblenden
 - [ ] Virtuelle Medien (ISO mounten), ATX-Power/Reset über die REST-API
-- [ ] iOS/iPadOS-Target (Sources/Shared wiederverwenden, Eingabe über UIPress/GCKeyboard)

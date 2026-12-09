@@ -13,12 +13,14 @@ enum NanoKVMError: LocalizedError {
     case invalidHost
     case login(String)
     case notLoggedIn
+    case request(String)
 
     var errorDescription: String? {
         switch self {
         case .invalidHost: return "Ungültige Adresse"
         case .login(let msg): return "Anmeldung fehlgeschlagen: \(msg)"
         case .notLoggedIn: return "Nicht angemeldet"
+        case .request(let msg): return "Anfrage fehlgeschlagen: \(msg)"
         }
     }
 }
@@ -76,6 +78,23 @@ final class NanoKVMSession: NSObject, URLSessionDelegate {
         var request = URLRequest(url: url)
         request.setValue("nano-kvm-token=\(token)", forHTTPHeaderField: "Cookie")
         return request
+    }
+
+    /// Text am Zielrechner tippen lassen (`POST /api/hid/paste`, server/service/hid/paste.go).
+    /// Der Server übersetzt Zeichen → HID passend zu `language` ("en", "de", "fr") und tippt mit
+    /// 30 ms pro Zeichen; die Antwort kommt erst, wenn alles getippt ist. Maximal 1024 Zeichen.
+    func paste(_ text: String, language: String) async throws {
+        struct PasteBody: Encodable { let content: String; let langue: String }
+        struct Empty: Decodable {}
+
+        var request = try authorizedRequest(path: "api/hid/paste")
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(PasteBody(content: text, langue: language))
+
+        let (data, _) = try await urlSession.data(for: request)
+        let response = try JSONDecoder().decode(APIResponse<Empty>.self, from: data)
+        guard response.code == 0 else { throw NanoKVMError.request(response.msg) }
     }
 
     /// URLSession hält ihren Delegate stark – beim Trennen aufrufen, sonst bleibt die Session im Speicher.

@@ -95,4 +95,8 @@ enum HIDUsage {
     static let tab: UInt8 = 0x2B
     static let escape: UInt8 = 0x29
     static let capsLock: UInt8 = 0x39
+    static let backspace: UInt8 = 0x2A
+    static let f1: UInt8 = 0x3A          // F1…F12 = 0x3A…0x45
+    static let printScreen: UInt8 = 0x46
+    static let f4: UInt8 = 0x3D
 }

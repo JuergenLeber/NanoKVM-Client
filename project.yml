@@ -7,6 +7,7 @@ options:
   bundleIdPrefix: dev.leber
   deploymentTarget:
     macOS: "14.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 
 settings:
@@ -48,9 +49,39 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
 
-  # Später: iOS/iPadOS-Target, das Sources/Shared mitbenutzt, z. B.
-  # NanoKVM-iOS:
-  #   type: application
-  #   platform: iOS
-  #   deploymentTarget: "17.0"
-  #   sources: [Sources/Shared, Sources/iOS]
+  # iPhone- und iPad-App, teilt Sources/Shared mit dem Mac.
+  NanoKVM-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Shared
+      - path: Sources/iOS
+    info:
+      path: Sources/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: NanoKVM
+        NSHumanReadableCopyright: "© Jürgen Leber"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        # Trackpad/Maus-Klicks als .indirectPointer mit buttonMask (Rechts-/Mittelklick)
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: "NanoKVM verbindet sich mit deinem KVM-Gerät im lokalen Netzwerk."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm
+        PRODUCT_NAME: NanoKVM
+        TARGETED_DEVICE_FAMILY: "1,2"   # iPhone und iPad
+        CODE_SIGN_STYLE: Automatic
