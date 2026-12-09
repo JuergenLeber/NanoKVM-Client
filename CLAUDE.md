@@ -42,6 +42,9 @@ maybe Android/Windows separately later. Server code and web UI are in the fork g
   via WebSocket, see web/src/pages/desktop/screen/h264-webrtc.tsx) and `/api/stream/h264/direct`.
 - Typing text: `POST /api/hid/paste` `{content, langue}` (langue "en"/"de"/"fr"). The server silently skips
   characters it cannot map – `TypingLanguage` mirrors the character sets from server/service/hid/paste.go.
+- Mouse jiggler: `GET /api/vm/mouse-jiggler` → `{enabled, mode}`, `POST /api/vm/mouse-jiggler/` (note the
+  trailing slash, that is how the route is registered) `{enabled, mode}`; mode "relative"/"absolute",
+  off = enabled false. Firmware without it answers 404 → the app hides the control.
 
 ## Input on macOS
 

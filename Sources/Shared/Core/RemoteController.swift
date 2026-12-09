@@ -52,6 +52,7 @@ final class RemoteController {
             try video.start(session: session)
 
             state = .connected
+            await loadMouseJiggler()
         } catch {
             state = .failed(error.localizedDescription)
         }
@@ -63,6 +64,54 @@ final class RemoteController {
         video.stop()
         hid.disconnect()
         session.invalidate()
+    }
+
+    // MARK: Mouse jiggler (only on firmware that offers it)
+
+    enum MouseJigglerMode: String, CaseIterable, Identifiable {
+        case off, relative, absolute
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .off: return String(localized: "Off")
+            case .relative: return String(localized: "Relative")
+            case .absolute: return String(localized: "Absolute")
+            }
+        }
+    }
+
+    /// nil = this NanoKVM has no mouse jiggler → the UI hides the control.
+    private(set) var mouseJiggler: MouseJigglerMode?
+    private(set) var isUpdatingMouseJiggler = false
+
+    @MainActor
+    func loadMouseJiggler() async {
+        do {
+            let state = try await session.mouseJiggler()
+            mouseJiggler = state.enabled ? (MouseJigglerMode(rawValue: state.mode) ?? .relative) : .off
+        } catch {
+            mouseJiggler = nil
+        }
+    }
+
+    @MainActor
+    func setMouseJiggler(_ mode: MouseJigglerMode) async {
+        guard mode != mouseJiggler, !isUpdatingMouseJiggler else { return }
+        isUpdatingMouseJiggler = true
+        defer { isUpdatingMouseJiggler = false }
+        let previous = mouseJiggler
+        mouseJiggler = mode   // show the choice right away
+        do {
+            // The server keeps the last mode; "off" is enabled = false.
+            try await session.setMouseJiggler(enabled: mode != .off,
+                                              mode: mode == .off ? MouseJigglerMode.relative.rawValue : mode.rawValue)
+        } catch {
+            print("[RemoteController] mouse jiggler error: \(error)")
+            mouseJiggler = previous
+            await loadMouseJiggler()   // show what the server really has
+        }
     }
 
     // MARK: Keyboard

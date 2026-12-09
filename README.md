@@ -17,6 +17,8 @@ Status: early version, works on Mac and iPad; not every feature has been tested 
   pinch to zoom
 - Zoom on the Mac too (trackpad pinch, ⌘+ / ⌘− / ⌘0)
 - Send text and passwords to the target
+- Mouse jiggler (off / relative / absolute) as the first toolbar item – only shown if the NanoKVM
+  firmware offers it (`/api/vm/mouse-jiggler`); the icon shows whether it is active
 - Password stored in the Keychain
 - UI in English and German (follows the system language)
 

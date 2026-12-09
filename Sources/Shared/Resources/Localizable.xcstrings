@@ -27,6 +27,16 @@
         }
       }
     },
+    "Absolute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absolut"
+          }
+        }
+      }
+    },
     "Address (IP or hostname)": {
       "localizations": {
         "de": {
@@ -399,6 +409,46 @@
         }
       }
     },
+    "Mouse Jiggler – keeps the target awake": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mausbeweger – hält den Zielrechner wach"
+          }
+        }
+      }
+    },
+    "Mouse Jiggler: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mausbeweger: %@"
+          }
+        }
+      }
+    },
+    "Mouse Jiggler: Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mausbeweger: Aus"
+          }
+        }
+      }
+    },
+    "Mouse jiggler: moves the mouse regularly so the target does not go to sleep": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mausbeweger: bewegt die Maus regelmäßig, damit der Zielrechner nicht in den Ruhezustand geht"
+          }
+        }
+      }
+    },
     "NanoKVM": {
       "shouldTranslate": false
     },
@@ -408,6 +458,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht angemeldet"
+          }
+        }
+      }
+    },
+    "Not supported by this NanoKVM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem NanoKVM nicht unterstützt"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
           }
         }
       }
@@ -458,6 +528,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Druck"
+          }
+        }
+      }
+    },
+    "Relative": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relativ"
           }
         }
       }

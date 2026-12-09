@@ -21,6 +21,8 @@ struct RemoteView: View {
             .focusedSceneValue(\.zoomController, zoom)
             .toolbar {
                 ToolbarItemGroup {
+                    MouseJigglerMenu(remote: remote)
+
                     ControlGroup {
                         Button { zoom.zoomOut() } label: {
                             Label("Zoom Out", systemImage: "minus.magnifyingglass")

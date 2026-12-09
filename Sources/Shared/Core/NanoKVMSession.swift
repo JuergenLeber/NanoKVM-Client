@@ -14,6 +14,8 @@ enum NanoKVMError: LocalizedError {
     case login(String)
     case notLoggedIn
     case request(String)
+    /// The endpoint does not exist on this NanoKVM (older firmware).
+    case notSupported
 
     var errorDescription: String? {
         switch self {
@@ -21,6 +23,7 @@ enum NanoKVMError: LocalizedError {
         case .login(let msg): return String(localized: "Login failed: \(msg)")
         case .notLoggedIn: return String(localized: "Not logged in")
         case .request(let msg): return String(localized: "Request failed: \(msg)")
+        case .notSupported: return String(localized: "Not supported by this NanoKVM")
         }
     }
 }
@@ -85,16 +88,53 @@ final class NanoKVMSession: NSObject, URLSessionDelegate {
     /// 30 ms per character; the response arrives once everything is typed. At most 1024 characters.
     func paste(_ text: String, language: String) async throws {
         struct PasteBody: Encodable { let content: String; let langue: String }
-        struct Empty: Decodable {}
+        let _: Empty? = try await call("api/hid/paste", method: "POST",
+                                       json: PasteBody(content: text, langue: language))
+    }
 
-        var request = try authorizedRequest(path: "api/hid/paste")
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(PasteBody(content: text, langue: language))
+    // MARK: Mouse jiggler (server/service/vm/mouse_jiggler.go)
 
-        let (data, _) = try await urlSession.data(for: request)
-        let response = try JSONDecoder().decode(APIResponse<Empty>.self, from: data)
-        guard response.code == 0 else { throw NanoKVMError.request(response.msg) }
+    struct MouseJigglerState: Decodable {
+        let enabled: Bool
+        let mode: String   // "relative" or "absolute"
+    }
+
+    /// Throws `.notSupported` on firmware without a mouse jiggler.
+    func mouseJiggler() async throws -> MouseJigglerState {
+        guard let state: MouseJigglerState = try await call("api/vm/mouse-jiggler") else {
+            throw NanoKVMError.notSupported
+        }
+        return state
+    }
+
+    func setMouseJiggler(enabled: Bool, mode: String) async throws {
+        struct Body: Encodable { let enabled: Bool; let mode: String }
+        // The server registers this route with a trailing slash; posting to it directly
+        // avoids gin's redirect.
+        let _: Empty? = try await call("api/vm/mouse-jiggler/", method: "POST",
+                                       json: Body(enabled: enabled, mode: mode))
+    }
+
+    // MARK: REST helper
+
+    private struct Empty: Decodable {}
+
+    /// Authorized request returning the `data` of `{code, msg, data}`. A 404 or a non-JSON
+    /// answer means the server does not have this endpoint → `.notSupported`.
+    private func call<T: Decodable>(_ path: String, method: String = "GET", json: Encodable? = nil) async throws -> T? {
+        var request = try authorizedRequest(path: path)
+        request.httpMethod = method
+        if let json {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(json)
+        }
+        let (data, response) = try await urlSession.data(for: request)
+        if (response as? HTTPURLResponse)?.statusCode == 404 { throw NanoKVMError.notSupported }
+        guard let decoded = try? JSONDecoder().decode(APIResponse<T>.self, from: data) else {
+            throw NanoKVMError.notSupported
+        }
+        guard decoded.code == 0 else { throw NanoKVMError.request(decoded.msg) }
+        return decoded.data
     }
 
     /// URLSession retains its delegate strongly – call this on disconnect, or the session stays in memory.

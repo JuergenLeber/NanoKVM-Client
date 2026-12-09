@@ -36,6 +36,8 @@ struct RemoteView: View {
         .persistentSystemOverlays(.hidden)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                MouseJigglerMenu(remote: remote)
+
                 Button {
                     showsSoftwareKeyboard.toggle()
                 } label: {
