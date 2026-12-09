@@ -1,0 +1,56 @@
+# XcodeGen-Spezifikation – erzeugt NanoKVMClient.xcodeproj
+#   brew install xcodegen && xcodegen generate
+# Das .xcodeproj ist generiert und steht in .gitignore; Änderungen nur hier machen.
+
+name: NanoKVMClient
+options:
+  bundleIdPrefix: dev.leber
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Eigene Team-ID eintragen, damit die Signatur stabil bleibt.
+    # Sonst vergisst macOS die Bedienungshilfen-Freigabe nach jedem Build.
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  NanoKVM:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Shared
+      - path: Sources/macOS
+    info:
+      path: Sources/macOS/Info.plist
+      properties:
+        CFBundleDisplayName: NanoKVM
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: "© Jürgen Leber"
+        NSAppTransportSecurity:
+          # NanoKVM läuft meist per http auf einer IP im LAN
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+    entitlements:
+      path: Sources/macOS/NanoKVM.entitlements
+      properties:
+        # Kein Sandbox: der CGEventTap (Cmd+Tab, Cmd+Space … abfangen)
+        # braucht die Bedienungshilfen-Berechtigung und läuft nicht in der Sandbox.
+        com.apple.security.app-sandbox: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm
+        PRODUCT_NAME: NanoKVM
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+
+  # Später: iOS/iPadOS-Target, das Sources/Shared mitbenutzt, z. B.
+  # NanoKVM-iOS:
+  #   type: application
+  #   platform: iOS
+  #   deploymentTarget: "17.0"
+  #   sources: [Sources/Shared, Sources/iOS]

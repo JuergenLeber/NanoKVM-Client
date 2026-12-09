@@ -1,0 +1,63 @@
+# NanoKVM Client (macOS)
+
+Native SwiftUI-App für den Sipeed NanoKVM. Zeigt das Bild des Zielrechners und schickt **alle**
+Tastendrücke weiter, auch Systemkürzel wie ⌘⇥, ⌘Space oder ⌘Q, die der Browser nicht durchlässt.
+
+Status: minimales Grundgerüst, noch nicht kompiliert/getestet.
+
+## Was drin ist
+
+- Login wie das Web-UI (CryptoJS-kompatibel verschlüsseltes Passwort, JWT als Cookie `nano-kvm-token`)
+- Video über MJPEG (`/api/stream/mjpeg`)
+- Tastatur und Maus über den WebSocket `/api/ws` (binäre HID-Reports)
+- Abfangen der Tastatur per CGEventTap (mit Bedienungshilfen-Freigabe), sonst Fallback ohne Systemkürzel
+- Absolute Maus inkl. Rechts-/Mittelklick und Scrollen
+- Toolbar: Tastatur abfangen/freigeben, Strg+Alt+Entf, Trennen
+- Passwort im Schlüsselbund
+
+## Bauen
+
+```bash
+brew install xcodegen
+xcodegen generate          # erzeugt NanoKVMClient.xcodeproj aus project.yml
+open NanoKVMClient.xcodeproj
+```
+
+Einmalig in Xcode unter *Signing & Capabilities* dein Team wählen, oder `DEVELOPMENT_TEAM` in
+`project.yml` eintragen. Eine **stabile Signatur ist wichtig**: Mit „Sign to Run Locally“ ändert
+sich die Signatur bei jedem Build, und macOS vergisst die Bedienungshilfen-Freigabe.
+
+Von der Kommandozeile bzw. aus VSCode:
+
+```bash
+xcodegen generate
+xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM -configuration Debug -derivedDataPath build build
+open build/Build/Products/Debug/NanoKVM.app
+```
+
+Für VSCode: Extension **Swift** (swiftlang) für Sprachunterstützung, **SweetPad** zum Bauen und
+Starten von Xcode-Projekten. Für saubere Autovervollständigung `xcode-build-server` einrichten
+(`brew install xcode-build-server`, dann `xcode-build-server config -project NanoKVMClient.xcodeproj -scheme NanoKVM`).
+
+## Bedienung
+
+- Ins Bild klicken → Tastatur wird abgefangen. **⌃⌥⎋** (Ctrl+Option+Escape) gibt sie frei.
+- Beim ersten Mal fragt macOS nach der Bedienungshilfen-Freigabe
+  (Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen). Danach die App neu starten.
+- Wechselt die App in den Hintergrund (Klick in ein anderes Fenster), endet das Abfangen automatisch
+  und alle Tasten werden am Zielrechner losgelassen.
+
+## Bekannte Punkte / nächste Schritte
+
+- [ ] Kompilieren und am Gerät testen (Login, Video, Tasten, Maus)
+- [ ] ISO-Tastatur: `MacKeyTranslator.swapISOKeys` prüfen (^ und < auf deutscher Tastatur)
+- [ ] Mapping-Optionen: ⌘ → Strg für Windows/Linux-Ziele, Scrollrichtung
+- [ ] F-Tasten: Ohne „F1, F2 usw. als Standard-Funktionstasten verwenden“ schickt macOS bei F1–F12
+      Medien-Ereignisse statt Tasten – entweder Hinweis oder NX_SYSDEFINED-Events abfangen
+- [ ] Text einfügen über `POST /api/hid/paste` (`{content, langue}`)
+- [ ] Automatischer Reconnect (Video und WebSocket)
+- [ ] H.264 mit VideoToolbox (`/api/stream/h264/direct` oder WebRTC über `/api/stream/h264`)
+- [ ] Mehrere Geräte verwalten, Bonjour-Suche
+- [ ] Menü-Befehle, Vollbild, lokalen Mauszeiger über dem Bild ausblenden
+- [ ] Virtuelle Medien (ISO mounten), ATX-Power/Reset über die REST-API
+- [ ] iOS/iPadOS-Target (Sources/Shared wiederverwenden, Eingabe über UIPress/GCKeyboard)
