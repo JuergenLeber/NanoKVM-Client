@@ -10,14 +10,16 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
 
+# Team-ID u. ä. kommen aus Config/Local.xcconfig (scripts/setup-signing.sh), nicht von hier.
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
 settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Eigene Team-ID eintragen, damit die Signatur stabil bleibt.
-    # Sonst vergisst macOS die Bedienungshilfen-Freigabe nach jedem Build.
-    DEVELOPMENT_TEAM: ""
 
 targets:
   NanoKVM:

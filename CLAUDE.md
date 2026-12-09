@@ -8,6 +8,8 @@ evtl. Android/Windows separat. Server-Code und Web-UI liegen im Fork github.com/
 
 - XcodeGen: `project.yml` ist die Quelle, das `.xcodeproj` wird generiert (nicht einchecken).
   Neue Dateien unter `Sources/` werden nach `xcodegen generate` automatisch aufgenommen.
+- Team-ID nur in `Config/Local.xcconfig` (gitignored, `scripts/setup-signing.sh`), nie in project.yml –
+  Build-Settings in project.yml würden das xcconfig überstimmen.
 - Bauen: `xcodegen generate && xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM -derivedDataPath build build`
 - Swift 5-Modus, macOS 14+, SwiftUI + AppKit, `@Observable`. Keine Fremdabhängigkeiten bisher.
 - `Sources/Shared` = plattformunabhängig (kein AppKit/UIKit!), `Sources/macOS` = AppKit-Schicht,

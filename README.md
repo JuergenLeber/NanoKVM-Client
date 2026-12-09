@@ -23,9 +23,12 @@ xcodegen generate          # erzeugt NanoKVMClient.xcodeproj aus project.yml
 open NanoKVMClient.xcodeproj
 ```
 
-Einmalig in Xcode unter *Signing & Capabilities* dein Team wählen, oder `DEVELOPMENT_TEAM` in
-`project.yml` eintragen. Eine **stabile Signatur ist wichtig**: Mit „Sign to Run Locally“ ändert
-sich die Signatur bei jedem Build, und macOS vergisst die Bedienungshilfen-Freigabe.
+Einmalig die Signatur einrichten: `scripts/setup-signing.sh` liest die Team-ID aus dem
+„Apple Development“-Zertifikat im Schlüsselbund (oder `scripts/setup-signing.sh <TEAM_ID>`) und schreibt
+sie nach `Config/Local.xcconfig` (nicht eingecheckt). Nicht im generierten Projekt in Xcode ändern –
+das überschreibt der nächste `xcodegen generate`. Eine **stabile Signatur ist wichtig**: Mit
+„Sign to Run Locally“ ändert sich die Signatur bei jedem Build, und macOS vergisst die
+Bedienungshilfen-Freigabe. Für den Simulator ist kein Team nötig.
 
 Von der Kommandozeile bzw. aus VSCode:
 
