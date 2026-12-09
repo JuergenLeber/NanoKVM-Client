@@ -84,6 +84,12 @@ installed on this device“). Immer die Version aus `Debug-iphoneos` installiere
   wird über dem Bild ausgeblendet.
 - **Hardware-Tastatur:** wird immer weitergeleitet. iPadOS behält einige Kürzel selbst
   (⌘⇥, ⌘Leertaste, ⌘H, Globus-Kürzel); dafür gibt es das Menü *Sondertasten*.
+- **Tastenleiste** (unten, ein-/ausblendbar): Esc, Tab, Pfeile, Modifier und Kürzel je nach
+  *Zielsystem* (Umschalter PC/Apple ganz links in der Leiste): Windows/Linux z. B. Alt+Tab, Win+D, Task-Manager, Strg+Alt+Entf;
+  macOS z. B. ⌘⇥, ⌘C, ⌘V, ⇧⌘4, Spotlight, Mission Control. Alt+Tab bzw. ⌘⇥ mehrmals tippen schaltet weiter,
+  der Modifier wird erst nach 1 s losgelassen. Modifier-Tasten rasten ein: 1× = für die nächste
+  Taste oder den nächsten Klick, 2× = fest (Schloss), 3× = aus. Wirkt auch mit der
+  Hardware-Tastatur und der Maus (z. B. ⌘ einrasten + Klick).
 - **Bildschirmtastatur:** Tippt über `/api/hid/paste`. Dafür muss unter *Einstellungen* das
   Layout des Zielrechners stimmen (Deutsch/Englisch/Französisch).
 

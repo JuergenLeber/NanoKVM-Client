@@ -5,70 +5,90 @@ struct RemoteView: View {
     var onDisconnect: () -> Void
 
     @State private var showsSoftwareKeyboard = false
+    @AppStorage("showsKeyBar") private var showsKeyBar = true
+    @AppStorage(TargetOS.defaultsKey) private var targetOS = TargetOS.windows
     @AppStorage(PadKeymap.typingLanguageDefaultsKey) private var typingLanguage = "de"
     @AppStorage(PadKeymap.swapISOKeysDefaultsKey) private var swapISOKeys = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        RemoteScreenView(remote: remote,
-                         showsSoftwareKeyboard: $showsSoftwareKeyboard,
-                         typingLanguage: typingLanguage,
-                         swapISOKeys: swapISOKeys)
-            .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
-            .background(.black)
-            .overlay(alignment: .top) { statusBanner }
-            .persistentSystemOverlays(.hidden)
-            .toolbar {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button {
-                        showsSoftwareKeyboard.toggle()
-                    } label: {
-                        Label(showsSoftwareKeyboard ? "Tastatur ausblenden" : "Tastatur einblenden",
-                              systemImage: showsSoftwareKeyboard ? "keyboard.chevron.compact.down" : "keyboard")
-                    }
+        VStack(spacing: 0) {
+            RemoteScreenView(remote: remote,
+                             showsSoftwareKeyboard: $showsSoftwareKeyboard,
+                             typingLanguage: typingLanguage,
+                             swapISOKeys: swapISOKeys)
+                .ignoresSafeArea(.container, edges: showsKeyBar ? .horizontal : [.horizontal, .bottom])
+            // Sitzt über der Bildschirmtastatur, wenn die eingeblendet ist.
+            if showsKeyBar {
+                KeyBarView(remote: remote, targetOS: $targetOS)
+            }
+        }
+        .background(.black)
+        .overlay(alignment: .top) { statusBanner }
+        .persistentSystemOverlays(.hidden)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    showsSoftwareKeyboard.toggle()
+                } label: {
+                    Label(showsSoftwareKeyboard ? "Tastatur ausblenden" : "Tastatur einblenden",
+                          systemImage: showsSoftwareKeyboard ? "keyboard.chevron.compact.down" : "keyboard")
+                }
 
-                    specialKeysMenu
-                    settingsMenu
+                Button {
+                    showsKeyBar.toggle()
+                } label: {
+                    Label(showsKeyBar ? "Tastenleiste ausblenden" : "Tastenleiste einblenden",
+                          systemImage: showsKeyBar ? "rectangle.bottomthird.inset.filled" : "rectangle")
+                }
 
-                    Button(role: .destructive) {
-                        remote.disconnect()
-                        onDisconnect()
-                    } label: {
-                        Label("Trennen", systemImage: "xmark.circle")
-                    }
+                specialKeysMenu
+                settingsMenu
+
+                Button(role: .destructive) {
+                    remote.disconnect()
+                    onDisconnect()
+                } label: {
+                    Label("Trennen", systemImage: "xmark.circle")
                 }
             }
-            .onChange(of: scenePhase) { _, phase in
-                // App im Hintergrund → keyUp kommt nie an, also alles loslassen.
-                if phase != .active { remote.releaseAll() }
-            }
-            .onDisappear { remote.disconnect() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // App im Hintergrund → keyUp kommt nie an, also alles loslassen.
+            if phase != .active { remote.releaseAll() }
+        }
+        .onDisappear { remote.disconnect() }
     }
 
-    /// Tasten, die es auf der Bildschirmtastatur nicht gibt oder die iPadOS selbst behält.
+    /// Seltener gebrauchte Tasten, die nicht in der Tastenleiste sind.
     private var specialKeysMenu: some View {
         Menu {
-            Button("Strg+Alt+Entf") {
-                remote.sendCombo(modifiers: HIDModifier.leftCtrl | HIDModifier.leftAlt, key: HIDUsage.delete)
-            }
-            Button("Esc") { remote.tap(HIDUsage.escape) }
-            Button("Tab") { remote.tap(HIDUsage.tab) }
-            Button("Windows / ⌘") { remote.tapModifier(HIDModifier.leftGUI) }
-            Button("Alt+Tab") { remote.sendCombo(modifiers: HIDModifier.leftAlt, key: HIDUsage.tab) }
-            Button("Alt+F4") { remote.sendCombo(modifiers: HIDModifier.leftAlt, key: HIDUsage.f4) }
-            Button("Druck") { remote.tap(HIDUsage.printScreen) }
             Menu("F-Tasten") {
                 ForEach(0..<12, id: \.self) { index in
                     Button("F\(index + 1)") { remote.tap(HIDUsage.f1 + UInt8(index)) }
                 }
             }
+            Button("Druck") { remote.tap(HIDUsage.printScreen) }
+            Button("Einfg") { remote.tap(HIDUsage.insert) }
+            Button("Entf") { remote.tap(HIDUsage.delete) }
+            Button("Pos1") { remote.tap(HIDUsage.home) }
+            Button("Ende") { remote.tap(HIDUsage.end) }
+            Button("Bild ↑") { remote.tap(HIDUsage.pageUp) }
+            Button("Bild ↓") { remote.tap(HIDUsage.pageDown) }
+            Button("Feststelltaste") { remote.tap(HIDUsage.capsLock) }
         } label: {
-            Label("Sondertasten", systemImage: "command")
+            Label("Weitere Tasten", systemImage: "command")
         }
     }
 
     private var settingsMenu: some View {
         Menu {
+            Picker("Zielsystem (Tastenleiste)", selection: $targetOS) {
+                ForEach(TargetOS.allCases) { os in
+                    Text(os.title).tag(os)
+                }
+            }
+            .pickerStyle(.menu)
             Picker("Layout Zielrechner (Bildschirmtastatur)", selection: $typingLanguage) {
                 Text("Deutsch").tag("de")
                 Text("Englisch (US)").tag("en")

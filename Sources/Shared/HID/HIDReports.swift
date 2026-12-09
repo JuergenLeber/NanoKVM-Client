@@ -99,4 +99,19 @@ enum HIDUsage {
     static let f1: UInt8 = 0x3A          // F1…F12 = 0x3A…0x45
     static let printScreen: UInt8 = 0x46
     static let f4: UInt8 = 0x3D
+    static let space: UInt8 = 0x2C
+    static let insert: UInt8 = 0x49
+    static let home: UInt8 = 0x4A
+    static let pageUp: UInt8 = 0x4B
+    static let end: UInt8 = 0x4D
+    static let pageDown: UInt8 = 0x4E
+    static let right: UInt8 = 0x4F
+    static let left: UInt8 = 0x50
+    static let down: UInt8 = 0x51
+    static let up: UInt8 = 0x52
+    static let letterD: UInt8 = 0x07
+    static let letterQ: UInt8 = 0x14
+    static let letterC: UInt8 = 0x06
+    static let letterV: UInt8 = 0x19
+    static let digit4: UInt8 = 0x21
 }
