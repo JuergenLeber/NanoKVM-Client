@@ -1,52 +1,60 @@
 # CLAUDE.md – NanoKVM Client
 
-Native Client für den Sipeed NanoKVM (nicht Pro). Ziel: macOS, iPadOS und iOS,
-evtl. Android/Windows separat. Server-Code und Web-UI liegen im Fork github.com/JuergenLeber/NanoKVM
-(`server/` in Go, `web/` in React/TS) – bei Protokollfragen dort nachsehen, nicht raten.
+Native client for the Sipeed NanoKVM (not Pro). Targets: macOS, iPadOS and iOS,
+maybe Android/Windows separately later. Server code and web UI are in the fork github.com/JuergenLeber/NanoKVM
+(`server/` in Go, `web/` in React/TS) – look there for protocol questions, don't guess.
 
-## Projekt
+## Project
 
-- XcodeGen: `project.yml` ist die Quelle, das `.xcodeproj` wird generiert (nicht einchecken).
-  Neue Dateien unter `Sources/` werden nach `xcodegen generate` automatisch aufgenommen.
-- Team-ID nur in `Config/Local.xcconfig` (gitignored, `scripts/setup-signing.sh`), nie in project.yml –
-  Build-Settings in project.yml würden das xcconfig überstimmen.
-- Bauen: `xcodegen generate && xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM -derivedDataPath build build`
-- Swift 5-Modus, macOS 14+, SwiftUI + AppKit, `@Observable`. Keine Fremdabhängigkeiten bisher.
-- `Sources/Shared` = plattformunabhängig (kein AppKit/UIKit!), `Sources/macOS` = AppKit-Schicht,
-  `Sources/iOS` = UIKit-Schicht (iPhone + iPad, Target `NanoKVM-iOS`).
-- App ist NICHT sandboxed (CGEventTap braucht Bedienungshilfen). Hardened Runtime an.
-- UI-Texte auf Deutsch.
+- XcodeGen: `project.yml` is the source, the `.xcodeproj` is generated (not checked in).
+  New files under `Sources/` are picked up automatically after `xcodegen generate`.
+- Team ID only in `Config/Local.xcconfig` (gitignored, `scripts/setup-signing.sh`), never in project.yml –
+  build settings in project.yml would override the xcconfig.
+- Build: `xcodegen generate && xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM -derivedDataPath build build`
+- Swift 5 mode, macOS 14+ / iOS 17+, SwiftUI + AppKit/UIKit, `@Observable`. No third-party dependencies so far.
+- `Sources/Shared` = platform-independent (no AppKit/UIKit!), `Sources/macOS` = AppKit layer,
+  `Sources/iOS` = UIKit layer (iPhone + iPad, target `NanoKVM-iOS`).
+- The Mac app is NOT sandboxed (CGEventTap needs Accessibility). Hardened Runtime on.
+- Everything around the code is English: comments, README, docs, commit messages.
+- UI is localized: English source strings in code, German in `Sources/Shared/Resources/Localizable.xcstrings`
+  (permission texts: `Sources/iOS/Resources/InfoPlist.xcstrings`). SwiftUI literals are localized
+  automatically; strings built as `String` need `String(localized:)`. After adding strings, sync the catalog
+  (`xcrun xcstringstool sync … --stringsdata …`) and add the German translation.
+- App icon is generated: `swift scripts/make-icon.swift` (don't edit the PNGs by hand).
 
-## NanoKVM-Protokoll (Stand Fork, Mai 2026)
+## NanoKVM protocol (as of the fork, May 2026)
 
 - Login: `POST /api/auth/login` JSON `{username, password}`; password =
-  `encodeURIComponent(CryptoJS.AES.encrypt(pw, "nanokvm-sipeed-2024"))` (OpenSSL "Salted__"-Format,
-  EVP_BytesToKey/MD5, AES-256-CBC). Antwort `{code:0, msg, data:{token}}`.
-  Siehe web/src/lib/encrypt.ts, server/utils/encrypt.go, server/service/auth/login.go.
-- Auth für alles andere: Cookie `nano-kvm-token=<token>` (server/middleware/jwt.go).
-- HID: WebSocket `GET /api/ws`, **binär**, Byte 0 = Typ (server/service/ws/client.go):
-  - `0` Heartbeat (Web-UI alle 10 s)
-  - `1` + 8 Byte Keyboard-Report `[mod, 0, k1..k6]` → /dev/hidg0
-  - `2` + 6 Byte Absolut-Maus `[buttons, xLo, xHi, yLo, yHi, wheel]` (x/y 1…0x7FFF) → /dev/hidg2
-  - `2` + 4 Byte Relativ-Maus `[buttons, dx, dy, wheel]` → /dev/hidg1
-  - Maus-Buttons: links 0x01, rechts 0x02, Mitte 0x04, zurück 0x08, vor 0x10
-  - Wheel: +1 = hoch, -1 = runter
-  - Server sendet JSON-Textnachrichten `{type, data}` zurück (z. B. Capture-Status).
-  - Achtung: Ältere Doku im Netz beschreibt ein JSON-Array-Format `[1, keycode, ctrl, …]` – veraltet.
-- Video: `GET /api/stream/mjpeg` (multipart, boundary=frame); H.264: `/api/stream/h264` (WebRTC-Signalisierung
-  über WebSocket, siehe web/src/pages/desktop/screen/h264-webrtc.tsx) und `/api/stream/h264/direct`.
-- Text tippen: `POST /api/hid/paste` `{content, langue}`.
+  `encodeURIComponent(CryptoJS.AES.encrypt(pw, "nanokvm-sipeed-2024"))` (OpenSSL "Salted__" format,
+  EVP_BytesToKey/MD5, AES-256-CBC). Response `{code:0, msg, data:{token}}`.
+  See web/src/lib/encrypt.ts, server/utils/encrypt.go, server/service/auth/login.go.
+- Auth for everything else: cookie `nano-kvm-token=<token>` (server/middleware/jwt.go).
+- HID: WebSocket `GET /api/ws`, **binary**, byte 0 = type (server/service/ws/client.go):
+  - `0` heartbeat (web UI every 10 s)
+  - `1` + 8-byte keyboard report `[mod, 0, k1..k6]` → /dev/hidg0
+  - `2` + 6-byte absolute mouse `[buttons, xLo, xHi, yLo, yHi, wheel]` (x/y 1…0x7FFF) → /dev/hidg2
+  - `2` + 4-byte relative mouse `[buttons, dx, dy, wheel]` → /dev/hidg1
+  - Mouse buttons: left 0x01, right 0x02, middle 0x04, back 0x08, forward 0x10
+  - Wheel: +1 = up, -1 = down
+  - The server sends JSON text messages `{type, data}` back (e.g. capture status).
+  - Careful: older docs online describe a JSON array format `[1, keycode, ctrl, …]` – outdated.
+- Video: `GET /api/stream/mjpeg` (multipart, boundary=frame); H.264: `/api/stream/h264` (WebRTC signaling
+  via WebSocket, see web/src/pages/desktop/screen/h264-webrtc.tsx) and `/api/stream/h264/direct`.
+- Typing text: `POST /api/hid/paste` `{content, langue}` (langue "en"/"de"/"fr"). The server silently skips
+  characters it cannot map – `TypingLanguage` mirrors the character sets from server/service/hid/paste.go.
 
-## Eingabe macOS
+## Input on macOS
 
-- `KeyCapture`: CGEventTap (cgSessionEventTap, headInsert) schluckt keyDown/keyUp/flagsChanged,
-  solange die App aktiv ist; Fallback `NSEvent.addLocalMonitorForEvents`. Freigabe: ⌃⌥⎋.
-- `MacKeymap`: kVK-Codes → HID-Usages, Modifier links/rechts über NX_DEVICE*-Bits in den Flags.
-- Beim Ende des Abfangens immer `RemoteController.releaseAll()` → keine hängenden Tasten.
+- `KeyCapture`: CGEventTap (cgSessionEventTap, headInsert) swallows keyDown/keyUp/flagsChanged
+  while the app is active; fallback `NSEvent.addLocalMonitorForEvents`. Release: ⌃⌥⎋.
+- `MacKeymap`: kVK codes → HID usages, left/right modifiers via the NX_DEVICE* bits in the flags.
+- Always call `RemoteController.releaseAll()` when capturing ends → no stuck keys.
 
-## Eingabe iPad
+## Input on iPhone/iPad
 
-- `RemoteScreenUIView`: First Responder; `pressesBegan/Ended` → `UIKey.keyCode` ist schon die
-  HID-Usage (`PadKeymap`). Leere `inputView` unterdrückt die Bildschirmtastatur, bis sie gewollt ist.
-- Bildschirmtastatur (`UIKeyInput.insertText`) → `RemoteController.type` → `/api/hid/paste` (seriell).
-- `UIApplicationSupportsIndirectInputEvents` muss an bleiben, sonst kein Rechtsklick per Trackpad.
+- `RemoteScreenUIView`: first responder; `pressesBegan/Ended` → `UIKey.keyCode` already is the
+  HID usage (`PadKeymap`). An empty `inputView` suppresses the on-screen keyboard until it is wanted.
+- On-screen keyboard (`UIKeyInput.insertText`) → `RemoteController.type` → `/api/hid/paste` (serialized).
+- `UIApplicationSupportsIndirectInputEvents` must stay on, otherwise no right click via trackpad.
+- Two-finger gestures: the start decides zoom (pinch) vs. scroll on the target; scroll direction was
+  verified on a device (fingers down = wheel down).
