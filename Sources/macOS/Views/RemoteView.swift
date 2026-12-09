@@ -5,6 +5,7 @@ struct RemoteView: View {
     var onDisconnect: () -> Void
 
     @State private var keyboardCapture: KeyboardCaptureController
+    @State private var showsSendText = false
 
     init(remote: RemoteController, onDisconnect: @escaping () -> Void) {
         self.remote = remote
@@ -26,6 +27,15 @@ struct RemoteView: View {
                     .help("Ins Bild klicken fängt die Tastatur ab, ⌃⌥⎋ gibt sie frei")
 
                     Button {
+                        // Sonst landen die Tasten im Textfeld beim Zielrechner statt im Dialog.
+                        keyboardCapture.stop()
+                        showsSendText = true
+                    } label: {
+                        Label("Text/Passwort senden", systemImage: "key.horizontal")
+                    }
+                    .help("Text oder Passwort am Zielrechner tippen lassen")
+
+                    Button {
                         remote.sendCombo(modifiers: HIDModifier.leftCtrl | HIDModifier.leftAlt, key: HIDUsage.delete)
                     } label: {
                         Label("Strg+Alt+Entf", systemImage: "command.square")
@@ -39,6 +49,9 @@ struct RemoteView: View {
                         Label("Trennen", systemImage: "xmark.circle")
                     }
                 }
+            }
+            .sheet(isPresented: $showsSendText) {
+                SendTextView(remote: remote)
             }
             .onDisappear {
                 keyboardCapture.stop()

@@ -64,11 +64,17 @@ enum TargetOS: String, CaseIterable, Identifiable {
 struct KeyBarView: View {
     let remote: RemoteController
     @Binding var targetOS: TargetOS
+    var onSendText: () -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 targetOSSwitch
+
+                Button(action: onSendText) {
+                    Label("Text/Passwort", systemImage: "key.horizontal").keyCap()
+                }
+                .buttonStyle(KeyCapStyle(state: nil))
 
                 separator
 

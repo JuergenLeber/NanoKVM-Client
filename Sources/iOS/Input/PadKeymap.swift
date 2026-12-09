@@ -8,8 +8,6 @@ import UIKit
 enum PadKeymap {
     /// Gleicher Schlüssel wie auf dem Mac (MacKeyTranslator) – „^ und < tauschen“.
     static let swapISOKeysDefaultsKey = "swapISOKeys"
-    /// Layout des Zielrechners für die Bildschirmtastatur ("de", "en", "fr").
-    static let typingLanguageDefaultsKey = "typingLanguage"
 
     /// true, wenn die Taste weitergeleitet wurde; false → an UIKit durchreichen.
     static func handle(_ key: UIKey, down: Bool, remote: RemoteController, swapISOKeys: Bool) -> Bool {

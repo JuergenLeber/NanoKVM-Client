@@ -50,6 +50,16 @@ Starten von Xcode-Projekten. Für saubere Autovervollständigung `xcode-build-se
 - Wechselt die App in den Hintergrund (Klick in ein anderes Fenster), endet das Abfangen automatisch
   und alle Tasten werden am Zielrechner losgelassen.
 
+## Text und Passwörter senden
+
+Knopf *Text/Passwort* (Mac: Toolbar; iPhone/iPad: Tastenleiste oder Menü *Weitere Tasten*):
+Text verdeckt eingeben (iPhone/iPad: Autofill aus der Passwörter-App), Layout des Zielrechners
+wählen, optional *Danach Enter drücken* – dann tippt der NanoKVM ihn Zeichen für Zeichen
+(`/api/hid/paste`). Der Server überspringt Zeichen, die er im Layout nicht kennt, ohne Fehler –
+deshalb prüft die App vorher und sperrt *Senden*, solange etwas nicht tippbar ist. Tottasten
+(z. B. ^ ´ bei Deutsch) lösen eine Warnung aus. Nichts davon wird gespeichert. Ohne HTTPS geht
+das Passwort unverschlüsselt durchs LAN.
+
 ## iPad und iPhone
 
 Bauen: Schema **NanoKVM-iOS** in Xcode, oder von der Kommandozeile.

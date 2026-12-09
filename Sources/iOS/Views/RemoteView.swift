@@ -7,7 +7,9 @@ struct RemoteView: View {
     @State private var showsSoftwareKeyboard = false
     @AppStorage("showsKeyBar") private var showsKeyBar = true
     @AppStorage(TargetOS.defaultsKey) private var targetOS = TargetOS.windows
-    @AppStorage(PadKeymap.typingLanguageDefaultsKey) private var typingLanguage = "de"
+    @AppStorage(TypingLanguage.defaultsKey) private var typingLanguage = TypingLanguage.de
+    @State private var showsSendText = false
+    @State private var screenFocusRequest = 0
     @AppStorage(PadKeymap.swapISOKeysDefaultsKey) private var swapISOKeys = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -15,12 +17,13 @@ struct RemoteView: View {
         VStack(spacing: 0) {
             RemoteScreenView(remote: remote,
                              showsSoftwareKeyboard: $showsSoftwareKeyboard,
-                             typingLanguage: typingLanguage,
-                             swapISOKeys: swapISOKeys)
+                             typingLanguage: typingLanguage.rawValue,
+                             swapISOKeys: swapISOKeys,
+                             focusRequest: screenFocusRequest)
                 .ignoresSafeArea(.container, edges: showsKeyBar ? .horizontal : [.horizontal, .bottom])
             // Sitzt über der Bildschirmtastatur, wenn die eingeblendet ist.
             if showsKeyBar {
-                KeyBarView(remote: remote, targetOS: $targetOS)
+                KeyBarView(remote: remote, targetOS: $targetOS) { showsSendText = true }
             }
         }
         .background(.black)
@@ -53,6 +56,9 @@ struct RemoteView: View {
                 }
             }
         }
+        .sheet(isPresented: $showsSendText, onDismiss: { screenFocusRequest += 1 }) {
+            SendTextView(remote: remote)
+        }
         .onChange(of: scenePhase) { _, phase in
             // App im Hintergrund → keyUp kommt nie an, also alles loslassen.
             if phase != .active { remote.releaseAll() }
@@ -63,6 +69,7 @@ struct RemoteView: View {
     /// Seltener gebrauchte Tasten, die nicht in der Tastenleiste sind.
     private var specialKeysMenu: some View {
         Menu {
+            Button("Text/Passwort senden …", systemImage: "key.horizontal") { showsSendText = true }
             Menu("F-Tasten") {
                 ForEach(0..<12, id: \.self) { index in
                     Button("F\(index + 1)") { remote.tap(HIDUsage.f1 + UInt8(index)) }
@@ -90,9 +97,9 @@ struct RemoteView: View {
             }
             .pickerStyle(.menu)
             Picker("Layout Zielrechner (Bildschirmtastatur)", selection: $typingLanguage) {
-                Text("Deutsch").tag("de")
-                Text("Englisch (US)").tag("en")
-                Text("Französisch").tag("fr")
+                ForEach(TypingLanguage.allCases) { language in
+                    Text(language.title).tag(language)
+                }
             }
             .pickerStyle(.menu)
             Toggle("^ und < tauschen", isOn: $swapISOKeys)

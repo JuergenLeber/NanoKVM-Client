@@ -294,6 +294,12 @@ struct RemoteScreenView: UIViewRepresentable {
     @Binding var showsSoftwareKeyboard: Bool
     var typingLanguage: String
     var swapISOKeys: Bool
+    /// Hochzählen, damit die View wieder First Responder wird (z. B. nach einem Sheet).
+    var focusRequest = 0
+
+    final class Coordinator { var focusRequest = 0 }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> RemoteScreenUIView {
         let view = RemoteScreenUIView()
@@ -304,6 +310,10 @@ struct RemoteScreenView: UIViewRepresentable {
 
     func updateUIView(_ view: RemoteScreenUIView, context: Context) {
         update(view)
+        if context.coordinator.focusRequest != focusRequest {
+            context.coordinator.focusRequest = focusRequest
+            DispatchQueue.main.async { view.becomeFirstResponder() }
+        }
     }
 
     private func update(_ view: RemoteScreenUIView) {
