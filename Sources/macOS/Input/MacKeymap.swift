@@ -1,10 +1,10 @@
 import Foundation
 
-/// macOS-Virtual-Keycodes (kVK_*, positionsbasiert) → USB-HID-Usage-IDs (Page 0x07).
-/// Positionsbasiert heißt: welches Zeichen herauskommt, bestimmt das Layout des Zielrechners.
+/// macOS virtual key codes (kVK_*, position-based) → USB HID usage IDs (page 0x07).
+/// Position-based means: which character comes out is decided by the target's layout.
 enum MacKeymap {
     static let table: [UInt16: UInt8] = [
-        // Buchstaben
+        // Letters
         0x00: 0x04, // A
         0x0B: 0x05, // B
         0x08: 0x06, // C
@@ -29,12 +29,12 @@ enum MacKeymap {
         0x09: 0x19, // V
         0x0D: 0x1A, // W
         0x07: 0x1B, // X
-        0x10: 0x1C, // Y (US-Position, deutsch: Z)
-        0x06: 0x1D, // Z (US-Position, deutsch: Y)
-        // Ziffernreihe
+        0x10: 0x1C, // Y (US position, German: Z)
+        0x06: 0x1D, // Z (US position, German: Y)
+        // Number row
         0x12: 0x1E, 0x13: 0x1F, 0x14: 0x20, 0x15: 0x21, 0x17: 0x22,
         0x16: 0x23, 0x1A: 0x24, 0x1C: 0x25, 0x19: 0x26, 0x1D: 0x27,
-        // Steuer- und Satzzeichen
+        // Control and punctuation keys
         0x24: 0x28, // Return
         0x35: 0x29, // Escape
         0x33: 0x2A, // Backspace
@@ -44,16 +44,16 @@ enum MacKeymap {
         0x18: 0x2E, // Equal  (de: ´)
         0x21: 0x2F, // [      (de: ü)
         0x1E: 0x30, // ]      (de: +)
-        0x2A: 0x31, // \      (ISO: #') – Windows/Linux behandeln 0x31 und 0x32 gleich
+        0x2A: 0x31, // \      (ISO: #') – Windows/Linux treat 0x31 and 0x32 the same
         0x29: 0x33, // ;      (de: ö)
         0x27: 0x34, // '      (de: ä)
-        0x32: 0x35, // `      (siehe ISO-Tausch in MacKeyTranslator)
+        0x32: 0x35, // `      (see ISO swap in MacKeyTranslator)
         0x2B: 0x36, // ,
         0x2F: 0x37, // .
         0x2C: 0x38, // /      (de: -)
-        0x0A: 0x64, // ISO-Taste (siehe ISO-Tausch)
-        0x39: 0x39, // Caps Lock (wird separat über flagsChanged behandelt)
-        // F-Tasten
+        0x0A: 0x64, // ISO key (see ISO swap)
+        0x39: 0x39, // Caps Lock (handled separately via flagsChanged)
+        // Function keys
         0x7A: 0x3A, 0x78: 0x3B, 0x63: 0x3C, 0x76: 0x3D, 0x60: 0x3E, 0x61: 0x3F,
         0x62: 0x40, 0x64: 0x41, 0x65: 0x42, 0x6D: 0x43, 0x67: 0x44, 0x6F: 0x45,
         0x69: 0x68, 0x6B: 0x69, 0x71: 0x6A, 0x6A: 0x6B, 0x40: 0x6C, 0x4F: 0x6D,
@@ -69,8 +69,8 @@ enum MacKeymap {
         0x7B: 0x50, // Left
         0x7D: 0x51, // Down
         0x7E: 0x52, // Up
-        0x6E: 0x65, // Kontextmenü / Application
-        // Ziffernblock
+        0x6E: 0x65, // Context menu / Application
+        // Numeric keypad
         0x47: 0x53, // Clear → Num Lock
         0x4B: 0x54, 0x43: 0x55, 0x4E: 0x56, 0x45: 0x57, 0x4C: 0x58,
         0x53: 0x59, 0x54: 0x5A, 0x55: 0x5B, 0x56: 0x5C, 0x57: 0x5D,
@@ -80,7 +80,7 @@ enum MacKeymap {
         0x5D: 0x89, 0x5E: 0x87, 0x5F: 0x85, 0x66: 0x91, 0x68: 0x90
     ]
 
-    /// Modifier: Keycode → (HID-Bit, geräteabhängige NX-Maske in CGEventFlags/NSEvent.ModifierFlags.rawValue)
+    /// Modifiers: key code → (HID bit, device-dependent NX mask in CGEventFlags/NSEvent.ModifierFlags.rawValue)
     static let modifiers: [UInt16: (bit: UInt8, deviceMask: UInt64)] = [
         0x3B: (HIDModifier.leftCtrl, 0x0000_0001),   // NX_DEVICELCTLKEYMASK
         0x38: (HIDModifier.leftShift, 0x0000_0002),  // NX_DEVICELSHIFTKEYMASK
@@ -95,14 +95,14 @@ enum MacKeymap {
     static let capsLockKeyCode: UInt16 = 0x39
 }
 
-/// Übersetzt Mac-Tastenereignisse in Aufrufe am RemoteController.
+/// Translates Mac key events into RemoteController calls.
 struct MacKeyTranslator {
-    /// UserDefaults-Schlüssel, Menü „Tastatur → ^ und < tauschen“.
+    /// UserDefaults key, menu "Keyboard → Swap ^ and <".
     static let swapISOKeysDefaultsKey = "swapISOKeys"
 
-    /// Je nach Tastaturtyp (lokal) und dem Typ, den der Zielrechner der NanoKVM-Tastatur zuordnet,
-    /// kommen „^“ (links der 1) und „<“ (neben linkem Shift) vertauscht an. Standard: kein Tausch
-    /// (wie das Web-UI); bei Bedarf im Menü umschalten. Wird live gelesen.
+    /// Depending on the local keyboard type and the type the target assigns to the NanoKVM
+    /// keyboard, "^" (left of 1) and "<" (next to left Shift) arrive swapped. Default: no swap
+    /// (like the web UI); toggle in the menu if needed. Read live.
     var swapISOKeys: Bool { UserDefaults.standard.bool(forKey: Self.swapISOKeysDefaultsKey) }
 
     func hidUsage(for keyCode: UInt16) -> UInt8? {
@@ -123,7 +123,7 @@ struct MacKeyTranslator {
             } else if code == MacKeymap.capsLockKeyCode {
                 remote.tap(HIDUsage.capsLock)
             }
-            // fn (0x3F) wird ignoriert
+            // fn (0x3F) is ignored
         }
     }
 }

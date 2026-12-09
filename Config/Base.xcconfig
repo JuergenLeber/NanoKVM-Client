@@ -1,6 +1,6 @@
-// Gemeinsame Build-Einstellungen für alle Targets (in project.yml eingebunden).
+// Shared build settings for all targets (included from project.yml).
 //
-// Persönliches wie die Team-ID steht in Config/Local.xcconfig – nicht eingecheckt,
-// wird von scripts/setup-signing.sh erzeugt. Fehlt die Datei, wird ohne Team gebaut
-// (reicht für den Simulator).
+// Personal settings like the team ID live in Config/Local.xcconfig – not checked in,
+// created by scripts/setup-signing.sh. Without that file the build has no team
+// (fine for the simulator).
 #include? "Local.xcconfig"

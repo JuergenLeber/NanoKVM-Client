@@ -1,8 +1,8 @@
 import AppKit
 import Observation
 
-/// Schaltet das Abfangen der Tastatur ein/aus und verbindet KeyCapture → Translator → RemoteController.
-/// Beendet das Abfangen automatisch, wenn die App in den Hintergrund geht.
+/// Turns keyboard capture on/off and connects KeyCapture → translator → RemoteController.
+/// Ends capturing automatically when the app goes to the background.
 @Observable
 final class KeyboardCaptureController {
     private(set) var isCapturing = false
@@ -46,7 +46,7 @@ final class KeyboardCaptureController {
     func stop() {
         guard isCapturing else { return }
         capture.stop()
-        remote?.releaseAll()   // keine hängenden Tasten am Zielrechner
+        remote?.releaseAll()   // no stuck keys on the target
         isCapturing = false
     }
 

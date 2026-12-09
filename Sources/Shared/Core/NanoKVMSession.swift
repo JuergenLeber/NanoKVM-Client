@@ -1,7 +1,7 @@
 import Foundation
 
 struct DeviceConfig: Codable, Hashable {
-    var host: String            // z. B. "192.168.1.50" oder "nanokvm.local"
+    var host: String            // e.g. "192.168.1.50" or "nanokvm.local"
     var useHTTPS: Bool = false
     var allowSelfSigned: Bool = true
     var username: String = "admin"
@@ -17,23 +17,23 @@ enum NanoKVMError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidHost: return "Ungültige Adresse"
-        case .login(let msg): return "Anmeldung fehlgeschlagen: \(msg)"
-        case .notLoggedIn: return "Nicht angemeldet"
-        case .request(let msg): return "Anfrage fehlgeschlagen: \(msg)"
+        case .invalidHost: return String(localized: "Invalid address")
+        case .login(let msg): return String(localized: "Login failed: \(msg)")
+        case .notLoggedIn: return String(localized: "Not logged in")
+        case .request(let msg): return String(localized: "Request failed: \(msg)")
         }
     }
 }
 
-/// Antwortformat des NanoKVM-Servers: {"code":0,"msg":"success","data":{…}}
+/// Response format of the NanoKVM server: {"code":0,"msg":"success","data":{…}}
 struct APIResponse<T: Decodable>: Decodable {
     let code: Int
     let msg: String
     let data: T?
 }
 
-/// Login-Zustand und gemeinsame URLSession für REST, Video und WebSocket.
-/// Das JWT steckt im Cookie `nano-kvm-token` (so prüft es middleware/jwt.go).
+/// Login state and the shared URLSession for REST, video and WebSocket.
+/// The JWT goes into the `nano-kvm-token` cookie (that is what middleware/jwt.go checks).
 final class NanoKVMSession: NSObject, URLSessionDelegate {
     let config: DeviceConfig
     private(set) var token: String?
@@ -62,10 +62,10 @@ final class NanoKVMSession: NSObject, URLSessionDelegate {
         guard response.code == 0, let token = response.data?.token else {
             throw NanoKVMError.login(response.msg)
         }
-        self.token = token   // "disabled", wenn die Authentifizierung am Gerät aus ist
+        self.token = token   // "disabled" if authentication is turned off on the device
     }
 
-    /// Request mit Token-Cookie. `websocket: true` stellt das Schema auf ws/wss um.
+    /// Request with the token cookie. `websocket: true` switches the scheme to ws/wss.
     func authorizedRequest(path: String, websocket: Bool = false) throws -> URLRequest {
         guard let base = config.baseURL else { throw NanoKVMError.invalidHost }
         guard let token else { throw NanoKVMError.notLoggedIn }
@@ -80,9 +80,9 @@ final class NanoKVMSession: NSObject, URLSessionDelegate {
         return request
     }
 
-    /// Text am Zielrechner tippen lassen (`POST /api/hid/paste`, server/service/hid/paste.go).
-    /// Der Server übersetzt Zeichen → HID passend zu `language` ("en", "de", "fr") und tippt mit
-    /// 30 ms pro Zeichen; die Antwort kommt erst, wenn alles getippt ist. Maximal 1024 Zeichen.
+    /// Has the target type text (`POST /api/hid/paste`, server/service/hid/paste.go).
+    /// The server maps characters → HID according to `language` ("en", "de", "fr") and types at
+    /// 30 ms per character; the response arrives once everything is typed. At most 1024 characters.
     func paste(_ text: String, language: String) async throws {
         struct PasteBody: Encodable { let content: String; let langue: String }
         struct Empty: Decodable {}
@@ -97,13 +97,13 @@ final class NanoKVMSession: NSObject, URLSessionDelegate {
         guard response.code == 0 else { throw NanoKVMError.request(response.msg) }
     }
 
-    /// URLSession hält ihren Delegate stark – beim Trennen aufrufen, sonst bleibt die Session im Speicher.
+    /// URLSession retains its delegate strongly – call this on disconnect, or the session stays in memory.
     func invalidate() {
         urlSession.invalidateAndCancel()
         token = nil
     }
 
-    // MARK: URLSessionDelegate – selbstsignierte Zertifikate des NanoKVM zulassen
+    // MARK: URLSessionDelegate – accept the NanoKVM's self-signed certificate
 
     func urlSession(_ session: URLSession,
                     didReceive challenge: URLAuthenticationChallenge,

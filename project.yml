@@ -1,6 +1,6 @@
-# XcodeGen-Spezifikation – erzeugt NanoKVMClient.xcodeproj
+# XcodeGen spec – generates NanoKVMClient.xcodeproj
 #   brew install xcodegen && xcodegen generate
-# Das .xcodeproj ist generiert und steht in .gitignore; Änderungen nur hier machen.
+# The .xcodeproj is generated and ignored by git; make changes here only.
 
 name: NanoKVMClient
 options:
@@ -9,8 +9,11 @@ options:
     macOS: "14.0"
     iOS: "17.0"
   createIntermediateGroups: true
+  # Source language is English; translations live in the string catalogs
+  # (Sources/Shared/Resources/Localizable.xcstrings, Sources/iOS/Resources/InfoPlist.xcstrings).
+  developmentLanguage: en
 
-# Team-ID u. ä. kommen aus Config/Local.xcconfig (scripts/setup-signing.sh), nicht von hier.
+# Team ID etc. come from Config/Local.xcconfig (scripts/setup-signing.sh), not from here.
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -20,6 +23,10 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Extract localizable strings from Swift into the string catalogs
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
 targets:
   NanoKVM:
@@ -35,14 +42,14 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "© Jürgen Leber"
         NSAppTransportSecurity:
-          # NanoKVM läuft meist per http auf einer IP im LAN
+          # The NanoKVM usually runs plain http on a LAN IP
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoads: true
     entitlements:
       path: Sources/macOS/NanoKVM.entitlements
       properties:
-        # Kein Sandbox: der CGEventTap (Cmd+Tab, Cmd+Space … abfangen)
-        # braucht die Bedienungshilfen-Berechtigung und läuft nicht in der Sandbox.
+        # No sandbox: the CGEventTap (capturing Cmd+Tab, Cmd+Space …)
+        # needs the Accessibility permission and does not work in the sandbox.
         com.apple.security.app-sandbox: false
     settings:
       base:
@@ -51,7 +58,7 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
 
-  # iPhone- und iPad-App, teilt Sources/Shared mit dem Mac.
+  # iPhone and iPad app, shares Sources/Shared with the Mac.
   NanoKVM-iOS:
     type: application
     platform: iOS
@@ -66,7 +73,7 @@ targets:
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-        # Trackpad/Maus-Klicks als .indirectPointer mit buttonMask (Rechts-/Mittelklick)
+        # Trackpad/mouse clicks as .indirectPointer with buttonMask (right/middle click)
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -77,7 +84,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocalNetworkUsageDescription: "NanoKVM verbindet sich mit deinem KVM-Gerät im lokalen Netzwerk."
+        NSLocalNetworkUsageDescription: "NanoKVM connects to your KVM device on the local network."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoads: true
@@ -85,5 +92,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm
         PRODUCT_NAME: NanoKVM
-        TARGETED_DEVICE_FAMILY: "1,2"   # iPhone und iPad
+        TARGETED_DEVICE_FAMILY: "1,2"   # iPhone and iPad
         CODE_SIGN_STYLE: Automatic

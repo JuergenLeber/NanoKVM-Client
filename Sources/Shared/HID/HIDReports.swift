@@ -1,6 +1,6 @@
 import Foundation
 
-/// HID-Modifier-Bits (Byte 0 des Tastatur-Reports).
+/// HID modifier bits (byte 0 of the keyboard report).
 enum HIDModifier {
     static let leftCtrl: UInt8   = 0x01
     static let leftShift: UInt8  = 0x02
@@ -12,7 +12,7 @@ enum HIDModifier {
     static let rightGUI: UInt8   = 0x80
 }
 
-/// 8-Byte-Boot-Keyboard-Report: [Modifier, 0x00, Key1 … Key6] – wie web/src/lib/keyboard.ts.
+/// 8-byte boot keyboard report: [modifiers, 0x00, key1 … key6] – like web/src/lib/keyboard.ts.
 struct KeyboardReport {
     private(set) var modifiers: UInt8 = 0
     private var keys: [UInt8] = []
@@ -24,7 +24,7 @@ struct KeyboardReport {
         return report
     }
 
-    /// true, wenn sich der Report geändert hat und gesendet werden muss.
+    /// true if the report changed and needs to be sent.
     mutating func key(_ usage: UInt8, down: Bool) -> Bool {
         if down {
             guard !keys.contains(usage), keys.count < 6 else { return false }
@@ -48,8 +48,8 @@ struct KeyboardReport {
     }
 }
 
-/// 6-Byte-Absolut-Maus-Report: [Buttons, X lo, X hi, Y lo, Y hi, Wheel] – wie web/src/lib/mouse.ts.
-/// Koordinaten 0x0001…0x7FFF, (1,1) oben links.
+/// 6-byte absolute mouse report: [buttons, X lo, X hi, Y lo, Y hi, wheel] – like web/src/lib/mouse.ts.
+/// Coordinates 0x0001…0x7FFF, (1,1) is top left.
 struct AbsoluteMouseReport {
     enum Button: UInt8 {
         case left = 0x01
@@ -63,7 +63,7 @@ struct AbsoluteMouseReport {
     private(set) var x: UInt16 = 1
     private(set) var y: UInt16 = 1
 
-    /// nx/ny normiert 0…1 relativ zum sichtbaren Bild.
+    /// nx/ny normalized 0…1 relative to the visible picture.
     mutating func move(nx: Double, ny: Double) {
         x = Self.scale(nx)
         y = Self.scale(ny)
@@ -75,7 +75,7 @@ struct AbsoluteMouseReport {
 
     mutating func reset() { buttons = 0 }
 
-    /// wheel: positiv = hoch, negativ = runter (HID-Konvention, wie das Web-UI).
+    /// wheel: positive = up, negative = down (HID convention, like the web UI).
     func bytes(wheel: Int8 = 0) -> [UInt8] {
         [buttons,
          UInt8(x & 0xFF), UInt8(x >> 8),
@@ -89,9 +89,9 @@ struct AbsoluteMouseReport {
     }
 }
 
-/// Wichtige HID-Usage-IDs für Kürzel aus der Toolbar.
+/// HID usage IDs used by toolbar and key bar shortcuts.
 enum HIDUsage {
-    static let delete: UInt8 = 0x4C      // Entf (Forward Delete)
+    static let delete: UInt8 = 0x4C      // Forward Delete
     static let tab: UInt8 = 0x2B
     static let escape: UInt8 = 0x29
     static let capsLock: UInt8 = 0x39

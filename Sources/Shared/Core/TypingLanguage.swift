@@ -1,8 +1,8 @@
 import Foundation
 
-/// Tastaturlayout des Zielrechners für `/api/hid/paste`. Der Server übersetzt Zeichen → HID
-/// (server/service/hid/paste.go) und **überspringt unbekannte Zeichen stillschweigend** – für
-/// Passwörter fatal, deshalb wird hier vorher geprüft.
+/// Keyboard layout of the target for `/api/hid/paste`. The server maps characters → HID
+/// (server/service/hid/paste.go) and **silently skips unknown characters** – fatal for
+/// passwords, so we check beforehand.
 enum TypingLanguage: String, CaseIterable, Identifiable {
     case de, en, fr
 
@@ -12,13 +12,13 @@ enum TypingLanguage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .de: return "Deutsch"
-        case .en: return "Englisch (US)"
-        case .fr: return "Französisch"
+        case .de: return String(localized: "German")
+        case .en: return String(localized: "English (US)")
+        case .fr: return String(localized: "French")
         }
     }
 
-    /// Zusätzlich zu druckbarem ASCII, Tab und Zeilenumbruch (Stand paste.go im Fork).
+    /// In addition to printable ASCII, tab and newline (as of paste.go in the fork).
     private var extraCharacters: Set<Unicode.Scalar> {
         switch self {
         case .de: return Set("§°²³´ÄÖÜßäöü€".unicodeScalars)
@@ -27,8 +27,8 @@ enum TypingLanguage: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Tottasten des Layouts: Der Zielrechner verbindet sie evtl. mit dem nächsten Zeichen
-    /// (z. B. ^ + a = â). Nicht verboten, aber bei Passwörtern eine Warnung wert.
+    /// Dead keys of the layout: the target may combine them with the next character
+    /// (e.g. ^ + a = â). Not forbidden, but worth a warning for passwords.
     private var deadKeys: Set<Unicode.Scalar> {
         switch self {
         case .de: return Set("^`´".unicodeScalars)
@@ -42,7 +42,7 @@ enum TypingLanguage: String, CaseIterable, Identifiable {
             || extraCharacters.contains(scalar)
     }
 
-    /// Zeichen, die der Server nicht tippen kann – jedes nur einmal, in Reihenfolge.
+    /// Characters the server cannot type – each only once, in order.
     func unsupportedCharacters(in text: String) -> [Unicode.Scalar] {
         var seen = Set<Unicode.Scalar>()
         return text.unicodeScalars.filter { !isSupported($0) && seen.insert($0).inserted }

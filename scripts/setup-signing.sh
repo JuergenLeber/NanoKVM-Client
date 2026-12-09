@@ -1,24 +1,24 @@
 #!/bin/sh
-# Schreibt Config/Local.xcconfig mit der Team-ID und erzeugt das Xcode-Projekt neu.
+# Writes Config/Local.xcconfig with the team ID and regenerates the Xcode project.
 #
-#   scripts/setup-signing.sh            Team-ID aus dem „Apple Development“-Zertifikat im Schlüsselbund
-#   scripts/setup-signing.sh ABCDE12345 Team-ID ausdrücklich angeben
+#   scripts/setup-signing.sh            team ID from the "Apple Development" certificate in the Keychain
+#   scripts/setup-signing.sh ABCDE12345 specify the team ID explicitly
 set -eu
 cd "$(dirname "$0")/.."
 
 team="${1:-}"
 if [ -z "$team" ]; then
-    # Die Team-ID steht im Feld OU des Zertifikats.
+    # The team ID is in the certificate's OU field.
     teams=$(security find-certificate -a -c "Apple Development" -p 2>/dev/null \
         | awk '/BEGIN CERT/{c=""} {c=c $0 "\n"} /END CERT/{printf "%s", c | "openssl x509 -noout -subject"; close("openssl x509 -noout -subject")}' \
         | sed -n 's/.*OU=\([A-Z0-9]\{10\}\).*/\1/p' | sort -u)
     count=$(printf '%s\n' "$teams" | grep -c . || true)
     if [ "$count" -eq 0 ]; then
-        echo "Kein „Apple Development“-Zertifikat gefunden. In Xcode unter Einstellungen → Accounts" >&2
-        echo "anmelden oder die Team-ID angeben: $0 <TEAM_ID>" >&2
+        echo "No \"Apple Development\" certificate found. Sign in under Xcode → Settings → Accounts" >&2
+        echo "or pass the team ID: $0 <TEAM_ID>" >&2
         exit 1
     elif [ "$count" -gt 1 ]; then
-        echo "Mehrere Teams gefunden, bitte eins angeben: $0 <TEAM_ID>" >&2
+        echo "Several teams found, please pick one: $0 <TEAM_ID>" >&2
         printf '  %s\n' $teams >&2
         exit 1
     fi
@@ -26,9 +26,9 @@ if [ -z "$team" ]; then
 fi
 
 cat > Config/Local.xcconfig <<XC
-// Erzeugt von scripts/setup-signing.sh – nicht einchecken.
+// Created by scripts/setup-signing.sh – do not check in.
 DEVELOPMENT_TEAM = $team
 XC
-echo "Team-ID $team → Config/Local.xcconfig"
+echo "Team ID $team → Config/Local.xcconfig"
 
 if command -v xcodegen >/dev/null; then xcodegen generate --quiet; fi

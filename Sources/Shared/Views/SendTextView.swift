@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Text oder Passwort am Zielrechner tippen lassen (über `/api/hid/paste`).
+/// Has the target type text or a password (via `/api/hid/paste`).
 ///
-/// Für Passwörter verdeckt eingeben (auf iPhone/iPad mit Autofill aus „Passwörter“), prüfen,
-/// ob jedes Zeichen im gewählten Layout tippbar ist, dann senden. Der Text wird nirgends
-/// gespeichert und beim Schließen verworfen.
+/// Enter passwords hidden (on iPhone/iPad with AutoFill from Passwords), check that every
+/// character can be typed in the chosen layout, then send. The text is never stored and is
+/// discarded when the dialog closes.
 struct SendTextView: View {
     let remote: RemoteController
 
@@ -14,7 +14,7 @@ struct SendTextView: View {
     @State private var text = ""
     @State private var reveal = false
 
-    /// Server-Grenze 1024 Zeichen, etwas Luft für das Enter.
+    /// Server limit is 1024 characters; leave some room for the Enter.
     private let maxLength = 1000
 
     private var unsupported: [Unicode.Scalar] { language.unsupportedCharacters(in: text) }
@@ -29,9 +29,9 @@ struct SendTextView: View {
                 Section {
                     Group {
                         if reveal {
-                            TextField("Text oder Passwort", text: $text)
+                            TextField("Text or password", text: $text)
                         } else {
-                            SecureField("Text oder Passwort", text: $text)
+                            SecureField("Text or password", text: $text)
                         }
                     }
                     #if os(iOS)
@@ -41,34 +41,33 @@ struct SendTextView: View {
                     .autocorrectionDisabled()
                     .onSubmit { if canSend { send() } }
 
-                    Toggle("Anzeigen", isOn: $reveal)
+                    Toggle("Show", isOn: $reveal)
                 } footer: {
                     problems
                 }
 
                 Section {
-                    Picker("Layout Zielrechner", selection: $language) {
+                    Picker("Target keyboard layout", selection: $language) {
                         ForEach(TypingLanguage.allCases) { language in
                             Text(language.title).tag(language)
                         }
                     }
-                    Toggle("Danach Enter drücken", isOn: $pressEnter)
+                    Toggle("Press Enter afterwards", isOn: $pressEnter)
                 } footer: {
-                    Text("Wird Zeichen für Zeichen auf der Tastatur des Zielrechners getippt "
-                         + "(ca. 30 ms pro Zeichen). Das Layout muss zu dem am Zielrechner passen.")
+                    Text("Typed character by character on the target's keyboard (about 30 ms per character). The layout must match the one set on the target.")
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Text senden")
+            .navigationTitle("Send Text")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Senden", action: send)
+                    Button("Send", action: send)
                         .disabled(!canSend)
                 }
             }
@@ -82,18 +81,18 @@ struct SendTextView: View {
     @ViewBuilder
     private var problems: some View {
         if !unsupported.isEmpty {
-            // Verdeckt nur die Anzahl nennen, damit kein Teil des Passworts sichtbar wird.
+            // While hidden, only show the count so no part of the password becomes visible.
             Label(reveal
-                  ? "Nicht tippbar in \(language.title): \(unsupported.map { "„\(Character($0))“" }.joined(separator: " "))"
-                  : "\(unsupported.count) Zeichen sind in \(language.title) nicht tippbar – „Anzeigen“ zeigt welche.",
+                  ? String(localized: "Cannot be typed in \(language.title): \(unsupported.map { "“\(Character($0))”" }.joined(separator: " "))")
+                  : String(localized: "\(unsupported.count) characters cannot be typed in \(language.title) – “Show” reveals which."),
                   systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)
         } else if text.unicodeScalars.count > maxLength {
-            Label("Höchstens \(maxLength) Zeichen auf einmal.", systemImage: "exclamationmark.triangle.fill")
+            Label("At most \(maxLength) characters at a time.", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)
         } else if language.containsDeadKeys(text) {
-            Label("Enthält Tottasten (z. B. ^ oder ´) – am Zielrechner können sie sich mit dem "
-                  + "nächsten Zeichen verbinden.", systemImage: "exclamationmark.triangle")
+            Label("Contains dead keys (e.g. ^ or ´) – the target may combine them with the next character.",
+                  systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
         }
     }

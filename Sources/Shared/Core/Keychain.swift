@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Minimaler Keychain-Zugriff für das Gerätepasswort (pro Host).
+/// Minimal Keychain access for the device password (per host).
 enum Keychain {
     private static let service = "dev.leber.nanokvm"
 

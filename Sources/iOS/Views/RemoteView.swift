@@ -26,7 +26,7 @@ struct RemoteView: View {
                              onZoomChange: { zoomScale = $0 })
                 .ignoresSafeArea(.container, edges: showsKeyBar ? .horizontal : [.horizontal, .bottom])
                 .overlay(alignment: .bottomTrailing) { zoomBadge }
-            // Sitzt über der Bildschirmtastatur, wenn die eingeblendet ist.
+            // Sits above the on-screen keyboard when that is shown.
             if showsKeyBar {
                 KeyBarView(remote: remote, targetOS: $targetOS) { showsSendText = true }
             }
@@ -39,14 +39,14 @@ struct RemoteView: View {
                 Button {
                     showsSoftwareKeyboard.toggle()
                 } label: {
-                    Label(showsSoftwareKeyboard ? "Tastatur ausblenden" : "Tastatur einblenden",
+                    Label(showsSoftwareKeyboard ? String(localized: "Hide Keyboard") : String(localized: "Show Keyboard"),
                           systemImage: showsSoftwareKeyboard ? "keyboard.chevron.compact.down" : "keyboard")
                 }
 
                 Button {
                     showsKeyBar.toggle()
                 } label: {
-                    Label(showsKeyBar ? "Tastenleiste ausblenden" : "Tastenleiste einblenden",
+                    Label(showsKeyBar ? String(localized: "Hide Key Bar") : String(localized: "Show Key Bar"),
                           systemImage: showsKeyBar ? "rectangle.bottomthird.inset.filled" : "rectangle")
                 }
 
@@ -57,7 +57,7 @@ struct RemoteView: View {
                     remote.disconnect()
                     onDisconnect()
                 } label: {
-                    Label("Trennen", systemImage: "xmark.circle")
+                    Label("Disconnect", systemImage: "xmark.circle")
                 }
             }
         }
@@ -65,62 +65,62 @@ struct RemoteView: View {
             SendTextView(remote: remote)
         }
         .onChange(of: scenePhase) { _, phase in
-            // App im Hintergrund → keyUp kommt nie an, also alles loslassen.
+            // App in the background → keyUp never arrives, so release everything.
             if phase != .active { remote.releaseAll() }
         }
         .onDisappear { remote.disconnect() }
     }
 
-    /// Seltener gebrauchte Tasten, die nicht in der Tastenleiste sind.
+    /// Less frequently used keys that are not on the key bar.
     private var specialKeysMenu: some View {
         Menu {
-            Button("Text/Passwort senden …", systemImage: "key.horizontal") { showsSendText = true }
-            Menu("F-Tasten") {
+            Button("Send Text/Password …", systemImage: "key.horizontal") { showsSendText = true }
+            Menu("Function Keys") {
                 ForEach(0..<12, id: \.self) { index in
                     Button("F\(index + 1)") { remote.tap(HIDUsage.f1 + UInt8(index)) }
                 }
             }
-            Button("Druck") { remote.tap(HIDUsage.printScreen) }
-            Button("Einfg") { remote.tap(HIDUsage.insert) }
-            Button("Entf") { remote.tap(HIDUsage.delete) }
-            Button("Pos1") { remote.tap(HIDUsage.home) }
-            Button("Ende") { remote.tap(HIDUsage.end) }
-            Button("Bild ↑") { remote.tap(HIDUsage.pageUp) }
-            Button("Bild ↓") { remote.tap(HIDUsage.pageDown) }
-            Button("Feststelltaste") { remote.tap(HIDUsage.capsLock) }
+            Button("Print Screen") { remote.tap(HIDUsage.printScreen) }
+            Button("Insert") { remote.tap(HIDUsage.insert) }
+            Button("Delete") { remote.tap(HIDUsage.delete) }
+            Button("Home") { remote.tap(HIDUsage.home) }
+            Button("End") { remote.tap(HIDUsage.end) }
+            Button("Page Up") { remote.tap(HIDUsage.pageUp) }
+            Button("Page Down") { remote.tap(HIDUsage.pageDown) }
+            Button("Caps Lock") { remote.tap(HIDUsage.capsLock) }
         } label: {
-            Label("Weitere Tasten", systemImage: "command")
+            Label("More Keys", systemImage: "command")
         }
     }
 
     private var settingsMenu: some View {
         Menu {
-            Picker("Zielsystem (Tastenleiste)", selection: $targetOS) {
+            Picker("Target system (key bar)", selection: $targetOS) {
                 ForEach(TargetOS.allCases) { os in
                     Text(os.title).tag(os)
                 }
             }
             .pickerStyle(.menu)
-            Picker("Layout Zielrechner (Bildschirmtastatur)", selection: $typingLanguage) {
+            Picker("Target keyboard layout (on-screen keyboard)", selection: $typingLanguage) {
                 ForEach(TypingLanguage.allCases) { language in
                     Text(language.title).tag(language)
                 }
             }
             .pickerStyle(.menu)
-            Toggle("^ und < tauschen", isOn: $swapISOKeys)
+            Toggle("Swap ^ and <", isOn: $swapISOKeys)
         } label: {
-            Label("Einstellungen", systemImage: "gearshape")
+            Label("Settings", systemImage: "gearshape")
         }
     }
 
-    /// Nur sichtbar, wenn gezoomt: Faktor anzeigen, Tippen passt wieder ein.
+    /// Only visible while zoomed: shows the factor, tapping fits the picture again.
     @ViewBuilder
     private var zoomBadge: some View {
         if zoomScale > 1.01 {
             Button {
                 zoomResetRequest += 1
             } label: {
-                Label("\(Double(zoomScale).formatted(.number.precision(.fractionLength(1))))× · Einpassen",
+                Label("\(Double(zoomScale).formatted(.number.precision(.fractionLength(1))))× · Fit",
                       systemImage: "arrow.down.right.and.arrow.up.left")
                     .font(.callout)
                     .padding(.horizontal, 12)
@@ -136,7 +136,7 @@ struct RemoteView: View {
     private var statusBanner: some View {
         switch remote.state {
         case .connecting:
-            banner("Verbinde …")
+            banner(String(localized: "Connecting …"))
         case .failed(let message):
             banner(message)
         case .connected:

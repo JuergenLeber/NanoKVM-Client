@@ -1,12 +1,12 @@
 import Foundation
 
-/// WebSocket `/api/ws` für Tastatur und Maus.
+/// WebSocket `/api/ws` for keyboard and mouse.
 ///
-/// Binärnachrichten, erstes Byte = Typ (server/service/ws/client.go):
-///   0 = Heartbeat              → [0]
-///   1 = Tastatur-Report        → [1] + 8 Byte HID-Boot-Report
-///   2 = Maus-Report            → [2] + 6 Byte (absolut) oder 4 Byte (relativ)
-/// Der Server schickt JSON-Textnachrichten zurück (z. B. Capture-Status), die wir hier nur mitlesen.
+/// Binary messages, first byte = type (server/service/ws/client.go):
+///   0 = heartbeat              → [0]
+///   1 = keyboard report        → [1] + 8-byte HID boot report
+///   2 = mouse report           → [2] + 6 bytes (absolute) or 4 bytes (relative)
+/// The server sends JSON text messages back (e.g. capture status); we only listen to them.
 final class HIDSocket {
     enum MessageType: UInt8 {
         case heartbeat = 0

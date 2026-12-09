@@ -16,8 +16,8 @@ struct KeyboardCommands: Commands {
     @AppStorage(MacKeyTranslator.swapISOKeysDefaultsKey) private var swapISOKeys = false
 
     var body: some Commands {
-        CommandMenu("Tastatur") {
-            Toggle("^ und < tauschen", isOn: $swapISOKeys)
+        CommandMenu("Keyboard") {
+            Toggle("Swap ^ and <", isOn: $swapISOKeys)
         }
     }
 }

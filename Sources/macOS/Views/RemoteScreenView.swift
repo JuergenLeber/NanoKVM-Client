@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Zeigt das Video (Aspect-Fit) und leitet Maus-Ereignisse als absolute Koordinaten weiter.
+/// Shows the video (aspect fit) and forwards mouse events as absolute coordinates.
 final class RemoteScreenNSView: NSView {
     weak var remote: RemoteController?
     var onClick: (() -> Void)?
@@ -28,7 +28,7 @@ final class RemoteScreenNSView: NSView {
         CATransaction.commit()
     }
 
-    /// Rechteck, in dem das Bild bei Aspect-Fit tatsächlich liegt.
+    /// Rectangle the picture actually occupies at aspect fit.
     private var imageRect: CGRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return bounds }
         let scale = min(bounds.width / imageSize.width, bounds.height / imageSize.height)
@@ -52,14 +52,14 @@ final class RemoteScreenNSView: NSView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    // MARK: Maus
+    // MARK: Mouse
 
     private func sendPosition(_ event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let rect = imageRect
         guard rect.width > 0, rect.height > 0 else { return }
         let nx = (point.x - rect.minX) / rect.width
-        let ny = 1 - (point.y - rect.minY) / rect.height   // NSView: y wächst nach oben
+        let ny = 1 - (point.y - rect.minY) / rect.height   // NSView: y grows upwards
         remote?.mouseMove(nx: nx, ny: ny)
     }
 
@@ -88,11 +88,11 @@ final class RemoteScreenNSView: NSView {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        // Trackpads liefern viele kleine Deltas → sammeln und in Rasten umrechnen.
+        // Trackpads deliver many small deltas → accumulate and convert into wheel notches.
         let threshold: CGFloat = event.hasPreciseScrollingDeltas ? 12 : 1
-        // scrollingDeltaY enthält bereits das lokale „natürliche Scrollen“. Das rechnen wir heraus
-        // und senden die physische Richtung – der Zielrechner wendet seine eigene Einstellung an,
-        // sonst wäre die Richtung doppelt invertiert.
+        // scrollingDeltaY already includes the local "natural scrolling". We remove that and send
+        // the physical direction – the target applies its own setting, otherwise the direction
+        // would be inverted twice.
         let deltaY = event.isDirectionInvertedFromDevice ? -event.scrollingDeltaY : event.scrollingDeltaY
         scrollAccumulator += deltaY
         let steps = Int(scrollAccumulator / threshold)

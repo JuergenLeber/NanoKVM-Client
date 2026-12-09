@@ -1,28 +1,28 @@
 import SwiftUI
 import UIKit
 
-/// Zeigt das Video (Aspect-Fit) und leitet Eingaben weiter.
+/// Shows the video (aspect fit) and forwards input.
 ///
-/// Finger (absolute Maus):
-///   - Tippen = Linksklick an der Stelle
-///   - Ziehen = Mauszeiger folgt dem Finger
-///   - Halten, dann ziehen = Ziehen mit gedrückter linker Taste
-///   - Zwei Finger tippen = Rechtsklick, zwei Finger ziehen = Scrollen
-///   - Zwei Finger spreizen/zusammenziehen = Zoom (1…5×); danach verschiebt Ziehen mit zwei
-///     Fingern den Ausschnitt. Ob eine Zwei-Finger-Geste zoomt oder scrollt, entscheidet sich
-///     am Anfang: erst Abstand ändern = Zoom, erst gemeinsam bewegen = Scrollen.
-///   - Gezoomt: Kommt Finger oder Zeiger an den Rand, wandert der Ausschnitt mit.
-/// Trackpad/Maus: Zeiger, Links-/Rechts-/Mittelklick und Scrollen direkt; der lokale Zeiger
-/// wird über dem Bild ausgeblendet, man sieht den des Zielrechners.
-/// Hardware-Tastatur: alle Tasten, die iPadOS an die App gibt (nicht ⌘⇥, ⌘Leertaste, Globus …).
-/// Bildschirmtastatur: Text über `/api/hid/paste`, Löschtaste als Backspace.
+/// Fingers (absolute mouse):
+///   - Tap = left click at that spot
+///   - Drag = pointer follows the finger
+///   - Hold, then drag = drag with the left button pressed
+///   - Two-finger tap = right click, two-finger drag = scroll
+///   - Pinch = zoom (1…5×); afterwards a two-finger drag pans the view. Whether a two-finger
+///     gesture zooms or scrolls is decided at its start: distance changes first = zoom,
+///     fingers move together first = scroll.
+///   - Zoomed: when a finger or the pointer gets near the edge, the view pans along.
+/// Trackpad/mouse: pointer, left/right/middle click and scrolling directly; the local pointer
+/// is hidden over the picture, you see the target's pointer instead.
+/// Hardware keyboard: every key iPadOS passes to the app (not ⌘⇥, ⌘Space, Globe …).
+/// On-screen keyboard: text via `/api/hid/paste`, delete key as Backspace.
 final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate, UIGestureRecognizerDelegate {
     weak var remote: RemoteController?
     var typingLanguage = "de"
     var swapISOKeys = false
-    /// Meldet, wenn der Nutzer die Bildschirmtastatur selbst ausblendet.
+    /// Called when the user hides the on-screen keyboard themselves.
     var onSoftwareKeyboardDismissed: (() -> Void)?
-    /// Meldet den Zoomfaktor (1 = eingepasst).
+    /// Reports the zoom factor (1 = fit).
     var onZoomChange: ((CGFloat) -> Void)?
 
     var showsSoftwareKeyboard: Bool {
@@ -37,7 +37,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
 
     private var imageSize: CGSize = .zero
     private let videoLayer = CALayer()
-    /// Lage des Bildes in View-Koordinaten; bei Zoom 1 = eingepasst (Aspect-Fit).
+    /// Position of the picture in view coordinates; at zoom 1 = fit (aspect fit).
     private var videoFrame: CGRect = .zero
     private var lastLayoutBounds: CGRect = .zero
     private(set) var zoomScale: CGFloat = 1
@@ -54,8 +54,8 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
     private var pointerButtons: UIEvent.ButtonMask = []
     private var scrollAccumulator: CGFloat = 0
     private let scrollThreshold: CGFloat = 16
-    /// Leere inputView: Ohne sie zeigt iPadOS die Bildschirmtastatur, sobald die View
-    /// First Responder ist. Hardware-Tasten kommen trotzdem über pressesBegan an.
+    /// Empty inputView: without it iPadOS shows the on-screen keyboard as soon as the view is
+    /// first responder. Hardware keys still arrive via pressesBegan.
     private let emptyInputView = UIView(frame: .zero)
 
     override init(frame: CGRect) {
@@ -86,7 +86,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         CATransaction.commit()
     }
 
-    /// Rechteck, in dem das Bild bei Aspect-Fit (Zoom 1) liegt.
+    /// Rectangle the picture occupies at aspect fit (zoom 1).
     private var fitRect: CGRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return bounds }
         let scale = min(bounds.width / imageSize.width, bounds.height / imageSize.height)
@@ -104,7 +104,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window == nil { stopAutoPan() }   // CADisplayLink hält die View sonst fest
+        if window == nil { stopAutoPan() }   // otherwise CADisplayLink keeps the view alive
         if window != nil { DispatchQueue.main.async { [weak self] in self?.becomeFirstResponder() } }
     }
 
@@ -115,8 +115,8 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         if bounds != lastLayoutBounds { relayoutVideo() }
     }
 
-    /// Nach Drehen, Tastatur ein/aus oder neuer Auflösung: Zoom behalten, der Bildpunkt in der
-    /// Mitte bleibt in der Mitte.
+    /// After rotation, keyboard show/hide or a new resolution: keep the zoom, the picture point
+    /// in the center stays in the center.
     private func relayoutVideo() {
         let fit = fitRect
         defer { lastLayoutBounds = bounds }
@@ -132,7 +132,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
                              width: size.width, height: size.height))
     }
 
-    /// Hält das Bild im sichtbaren Bereich; kleiner als die View → zentriert.
+    /// Keeps the picture inside the visible area; smaller than the view → centered.
     private func clamped(_ frame: CGRect) -> CGRect {
         var frame = frame
         if frame.width <= bounds.width {
@@ -183,10 +183,10 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         onZoomChange?(1)
     }
 
-    // MARK: Ausschnitt folgt Finger/Zeiger am Rand
+    // MARK: View follows finger/pointer at the edge
 
     private let autoPanMargin: CGFloat = 48
-    private let autoPanMaxSpeed: CGFloat = 900   // Punkte pro Sekunde ganz am Rand
+    private let autoPanMaxSpeed: CGFloat = 900   // points per second right at the edge
 
     private func setAutoPanPoint(_ point: CGPoint?) {
         autoPanPoint = point
@@ -212,8 +212,8 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         let dt = CGFloat(link.targetTimestamp - link.timestamp)
         let before = videoFrame
         pan(by: CGPoint(x: velocity.x * dt, y: velocity.y * dt))
-        guard videoFrame != before else { return stopAutoPan() }   // Rand erreicht
-        sendPosition(point)   // unter dem ruhenden Finger liegt jetzt ein anderer Bildpunkt
+        guard videoFrame != before else { return stopAutoPan() }   // edge reached
+        sendPosition(point)   // a different picture point is now under the resting finger
     }
 
     private func stopAutoPan() {
@@ -221,7 +221,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         displayLink = nil
     }
 
-    // MARK: Gesten (Finger, Stift, Trackpad-Scrollen, Hover)
+    // MARK: Gestures (finger, pencil, trackpad scrolling, hover)
 
     private func setUpGestures() {
         let direct = [UITouch.TouchType.direct, .pencil].map { NSNumber(value: $0.rawValue) }
@@ -248,7 +248,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         twoFingerPan.allowedTouchTypes = direct
         twoFingerPan.delegate = self
 
-        // Finger und Trackpad-Pinch
+        // Finger and trackpad pinch
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch))
         pinch.allowedTouchTypes = direct + [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
         pinch.delegate = self
@@ -257,7 +257,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         self.twoFingerPan = twoFingerPan
         self.twoFingerTap = twoFingerTap
 
-        // Nur Scroll-Ereignisse von Trackpad/Mausrad, keine Berührungen.
+        // Only scroll events from trackpad/mouse wheel, no touches.
         let wheel = UIPanGestureRecognizer(target: self, action: #selector(handleScroll))
         wheel.allowedTouchTypes = []
         wheel.allowedScrollTypesMask = .all
@@ -314,12 +314,12 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         }
     }
 
-    /// Trackpad/Mausrad
+    /// Trackpad/mouse wheel
     @objc private func handleScroll(_ gesture: UIPanGestureRecognizer) {
         switch gesture.state {
         case .began:
             scrollAccumulator = 0
-            sendPosition(gesture.location(in: self))   // Rad wirkt dort, wo der Zeiger steht
+            sendPosition(gesture.location(in: self))   // the wheel acts where the pointer is
         case .changed:
             scrollRemote(by: gesture.translation(in: self).y)
             gesture.setTranslation(.zero, in: self)
@@ -328,8 +328,8 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         }
     }
 
-    /// Finger nach unten = Rad runter (−). Am Gerät ausprobiert: so fühlt es sich richtig an,
-    /// die umgekehrte Richtung war verkehrt herum.
+    /// Fingers down = wheel down (−). Tested on a device: this direction feels right,
+    /// the opposite one was reversed.
     private func scrollRemote(by deltaY: CGFloat) {
         scrollAccumulator -= deltaY
         let steps = Int(scrollAccumulator / scrollThreshold)
@@ -338,9 +338,9 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         remote?.scroll(steps: steps)
     }
 
-    // MARK: Zwei Finger: Zoom oder Scrollen
+    // MARK: Two fingers: zoom or scroll
 
-    private let pinchThreshold: CGFloat = 0.08   // 8 % Abstandsänderung = Zoom
+    private let pinchThreshold: CGFloat = 0.08   // 8 % distance change = zoom
     private let scrollDecisionDistance: CGFloat = 12
 
     private func isActive(_ gesture: UIGestureRecognizer?) -> Bool {
@@ -355,11 +355,11 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
             if twoFingerMode == .undecided, abs(gesture.scale - 1) > pinchThreshold {
                 twoFingerMode = .zoom
             }
-            guard twoFingerMode == .zoom else { return }   // bis zur Entscheidung sammelt sich scale
+            guard twoFingerMode == .zoom else { return }   // scale accumulates until decided
             zoom(by: gesture.scale, around: gesture.location(in: self))
             gesture.scale = 1
         case .ended, .cancelled:
-            if zoomScale < 1.05, zoomScale != 1 { resetZoom() }   // knapp über 1 → einrasten
+            if zoomScale < 1.05, zoomScale != 1 { resetZoom() }   // just above 1 → snap to fit
         default:
             break
         }
@@ -382,7 +382,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
                 guard hypot(translation.x, translation.y) > scrollDecisionDistance,
                       abs(pinchScale - 1) <= pinchThreshold else { return }
                 twoFingerMode = .scroll
-                sendPosition(gesture.location(in: self))   // Rad wirkt dort, wo die Finger sind
+                sendPosition(gesture.location(in: self))   // the wheel acts where the fingers are
                 scrollRemote(by: translation.y)
             }
             gesture.setTranslation(.zero, in: self)
@@ -397,9 +397,9 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         return group.contains { $0 === gestureRecognizer } && group.contains { $0 === other }
     }
 
-    // MARK: Trackpad/Maus-Klicks
-    // Mit UIApplicationSupportsIndirectInputEvents kommen Klicks als .indirectPointer-Touches
-    // mit event.buttonMask; die Gesten oben sehen nur direkte Berührungen.
+    // MARK: Trackpad/mouse clicks
+    // With UIApplicationSupportsIndirectInputEvents, clicks arrive as .indirectPointer touches
+    // with event.buttonMask; the gestures above only see direct touches.
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         if handlePointer(touches, event) { becomeFirstResponder() }
@@ -427,7 +427,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         let point = touch.location(in: self)
         sendPosition(point)
         setAutoPanPoint(touch.phase == .ended || touch.phase == .cancelled ? nil : point)
-        // Am Ende eines Klicks ist die Taste in buttonMask schon losgelassen.
+        // At the end of a click the button is already released in buttonMask.
         updateButtons(touch.phase == .ended ? [] : event.buttonMask)
         return true
     }
@@ -442,23 +442,23 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         pointerButtons = mask
     }
 
-    // MARK: Lokalen Zeiger ausblenden
+    // MARK: Hide the local pointer
 
     func pointerInteraction(_ interaction: UIPointerInteraction, styleFor region: UIPointerRegion) -> UIPointerStyle? {
         .hidden()
     }
 
-    // MARK: Hardware-Tastatur
+    // MARK: Hardware keyboard
 
     override var canBecomeFirstResponder: Bool { true }
 
     override func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
         guard resigned else { return false }
-        remote?.releaseAll()   // keine hängenden Tasten am Zielrechner
+        remote?.releaseAll()   // no stuck keys on the target
         if softwareKeyboardVisible {
-            // Nutzer hat die Bildschirmtastatur ausgeblendet → danach (mit leerer inputView)
-            // wieder First Responder werden, damit die Hardware-Tastatur weiter ankommt.
+            // The user hid the on-screen keyboard → become first responder again afterwards
+            // (with the empty inputView) so the hardware keyboard keeps arriving.
             softwareKeyboardVisible = false
             DispatchQueue.main.async { [weak self] in
                 self?.onSoftwareKeyboardDismissed?()
@@ -483,7 +483,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
     }
 
-    /// Gibt die Presses zurück, die nicht weitergeleitet wurden.
+    /// Returns the presses that were not forwarded.
     private func forward(_ presses: Set<UIPress>, down: Bool) -> Set<UIPress> {
         guard let remote else { return presses }
         return presses.filter { press in
@@ -492,11 +492,11 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         }
     }
 
-    // MARK: Bildschirmtastatur (UIKeyInput)
+    // MARK: On-screen keyboard (UIKeyInput)
 
     override var inputView: UIView? { showsSoftwareKeyboard ? nil : emptyInputView }
 
-    var hasText: Bool { true }   // sonst ist die Löschtaste deaktiviert
+    var hasText: Bool { true }   // otherwise the delete key is disabled
 
     func insertText(_ text: String) {
         remote?.type(text, language: typingLanguage)
@@ -506,7 +506,7 @@ final class RemoteScreenUIView: UIView, UIKeyInput, UIPointerInteractionDelegate
         remote?.typeKey(HIDUsage.backspace)
     }
 
-    // Keine Autokorrektur & Co. – jeder Anschlag soll unverändert ankommen.
+    // No autocorrection etc. – every keystroke should arrive unchanged.
     var autocorrectionType: UITextAutocorrectionType = .no
     var autocapitalizationType: UITextAutocapitalizationType = .none
     var spellCheckingType: UITextSpellCheckingType = .no
@@ -522,9 +522,9 @@ struct RemoteScreenView: UIViewRepresentable {
     @Binding var showsSoftwareKeyboard: Bool
     var typingLanguage: String
     var swapISOKeys: Bool
-    /// Hochzählen, damit die View wieder First Responder wird (z. B. nach einem Sheet).
+    /// Increment to make the view first responder again (e.g. after a sheet).
     var focusRequest = 0
-    /// Hochzählen, um auf „eingepasst“ zurückzuzoomen.
+    /// Increment to zoom back to fit.
     var zoomResetRequest = 0
     var onZoomChange: (CGFloat) -> Void = { _ in }
 

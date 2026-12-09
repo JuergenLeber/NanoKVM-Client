@@ -1,15 +1,15 @@
 import AppKit
 import ApplicationServices
 
-/// Fängt Tastatureingaben ab, bevor macOS sie verarbeitet.
+/// Captures keyboard input before macOS processes it.
 ///
-/// - Mit Bedienungshilfen-Freigabe: CGEventTap auf Session-Ebene → auch Cmd+Tab, Cmd+Space,
-///   Cmd+Q usw. landen beim Zielrechner. (Einige Kürzel behält macOS trotzdem, z. B. Secure Input
-///   in Passwortfeldern oder ggf. Mission-Control-Gesten.)
-/// - Ohne Freigabe: lokaler NSEvent-Monitor als Fallback → normale Tasten und Menü-Kürzel
-///   funktionieren, Systemkürzel wie Cmd+Tab nicht.
+/// - With Accessibility permission: session-level CGEventTap → Cmd+Tab, Cmd+Space, Cmd+Q etc.
+///   also reach the target. (macOS still keeps a few, e.g. Secure Input in password fields or
+///   possibly Mission Control gestures.)
+/// - Without permission: local NSEvent monitor as a fallback → normal keys and menu shortcuts
+///   work, system shortcuts like Cmd+Tab do not.
 ///
-/// Freigabe-Hotkey: ⌃⌥⎋ (Ctrl+Option+Escape) beendet das Abfangen.
+/// Release hotkey: ⌃⌥⎋ (Ctrl+Option+Escape) ends capturing.
 final class KeyCapture {
     enum Event {
         case key(code: UInt16, down: Bool)
@@ -31,7 +31,7 @@ final class KeyCapture {
         return AXIsProcessTrustedWithOptions([key: prompt] as CFDictionary)
     }
 
-    // MARK: Event-Tap
+    // MARK: Event tap
 
     func startEventTap() -> Bool {
         guard tap == nil else { return true }
@@ -57,7 +57,7 @@ final class KeyCapture {
         return true
     }
 
-    // MARK: Fallback ohne Bedienungshilfen
+    // MARK: Fallback without Accessibility permission
 
     func startLocalMonitor() {
         guard localMonitor == nil else { return }
@@ -77,7 +77,7 @@ final class KeyCapture {
             default:
                 return event
             }
-            return nil   // Ereignis schlucken
+            return nil   // swallow the event
         }
     }
 
@@ -95,7 +95,7 @@ final class KeyCapture {
 
     deinit { stop() }
 
-    // MARK: Intern
+    // MARK: Internal
 
     private func isReleaseHotkey(code: UInt16, flags: UInt64) -> Bool {
         let ctrl = CGEventFlags.maskControl.rawValue
@@ -112,7 +112,7 @@ final class KeyCapture {
             break
         }
 
-        // Sicherheitsnetz: nur abfangen, solange unsere App vorne ist.
+        // Safety net: only capture while our app is frontmost.
         guard NSApp.isActive else { return Unmanaged.passUnretained(event) }
 
         let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
@@ -135,7 +135,7 @@ final class KeyCapture {
     }
 }
 
-/// C-Callback für CGEvent.tapCreate. Läuft auf dem Main-Runloop.
+/// C callback for CGEvent.tapCreate. Runs on the main run loop.
 private func keyCaptureTapCallback(proxy: CGEventTapProxy,
                                    type: CGEventType,
                                    event: CGEvent,

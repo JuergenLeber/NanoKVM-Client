@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Betriebssystem des Zielrechners – bestimmt Beschriftungen und Kürzel der Tastenleiste.
+/// Operating system of the target – determines the key bar's labels and shortcuts.
 enum TargetOS: String, CaseIterable, Identifiable {
     case windows, macOS
 
@@ -13,12 +13,12 @@ enum TargetOS: String, CaseIterable, Identifiable {
         let title: String
         let modifiers: UInt8
         let key: UInt8
-        /// Modifier kurz gedrückt halten, damit mehrfaches Tippen weiterschaltet (App-Wechsler).
+        /// Keep the modifier held briefly so repeated taps cycle on (app switcher).
         var holds = false
         var id: String { title }
     }
 
-    /// Kürzel, die iPadOS selbst abfängt oder die man ohne Hardware-Tastatur oft braucht.
+    /// Shortcuts that iPadOS keeps for itself or that are often needed without a hardware keyboard.
     var shortcuts: [Shortcut] {
         switch self {
         case .windows:
@@ -26,8 +26,8 @@ enum TargetOS: String, CaseIterable, Identifiable {
                 Shortcut(title: "Alt+Tab", modifiers: HIDModifier.leftAlt, key: HIDUsage.tab, holds: true),
                 Shortcut(title: "Win+D", modifiers: HIDModifier.leftGUI, key: HIDUsage.letterD),
                 Shortcut(title: "Alt+F4", modifiers: HIDModifier.leftAlt, key: HIDUsage.f4),
-                Shortcut(title: "Task-Manager", modifiers: HIDModifier.leftCtrl | HIDModifier.leftShift, key: HIDUsage.escape),
-                Shortcut(title: "Strg+Alt+Entf", modifiers: HIDModifier.leftCtrl | HIDModifier.leftAlt, key: HIDUsage.delete)
+                Shortcut(title: String(localized: "Task Manager"), modifiers: HIDModifier.leftCtrl | HIDModifier.leftShift, key: HIDUsage.escape),
+                Shortcut(title: String(localized: "Ctrl+Alt+Del"), modifiers: HIDModifier.leftCtrl | HIDModifier.leftAlt, key: HIDUsage.delete)
             ]
         case .macOS:
             return [
@@ -38,8 +38,8 @@ enum TargetOS: String, CaseIterable, Identifiable {
                 Shortcut(title: "Spotlight", modifiers: HIDModifier.leftGUI, key: HIDUsage.space),
                 Shortcut(title: "Mission Control", modifiers: HIDModifier.leftCtrl, key: HIDUsage.up),
                 Shortcut(title: "⌘Q", modifiers: HIDModifier.leftGUI, key: HIDUsage.letterQ),
-                Shortcut(title: "Sofort beenden", modifiers: HIDModifier.leftGUI | HIDModifier.leftAlt, key: HIDUsage.escape),
-                Shortcut(title: "Sperren", modifiers: HIDModifier.leftCtrl | HIDModifier.leftGUI, key: HIDUsage.letterQ)
+                Shortcut(title: String(localized: "Force Quit"), modifiers: HIDModifier.leftGUI | HIDModifier.leftAlt, key: HIDUsage.escape),
+                Shortcut(title: String(localized: "Lock Screen"), modifiers: HIDModifier.leftCtrl | HIDModifier.leftGUI, key: HIDUsage.letterQ)
             ]
         }
     }
@@ -47,7 +47,7 @@ enum TargetOS: String, CaseIterable, Identifiable {
     var modifierKeys: [(title: String, bit: UInt8)] {
         switch self {
         case .windows:
-            return [("Strg", HIDModifier.leftCtrl), ("⇧", HIDModifier.leftShift),
+            return [(String(localized: "Ctrl"), HIDModifier.leftCtrl), ("⇧", HIDModifier.leftShift),
                     ("Alt", HIDModifier.leftAlt), ("Win", HIDModifier.leftGUI)]
         case .macOS:
             return [("⌃", HIDModifier.leftCtrl), ("⇧", HIDModifier.leftShift),
@@ -56,11 +56,11 @@ enum TargetOS: String, CaseIterable, Identifiable {
     }
 }
 
-/// Leiste am unteren Rand: Esc/Tab, einrastende Modifier, Pfeiltasten und Kürzel.
+/// Bar at the bottom: Esc/Tab, latching modifiers, arrow keys and shortcuts.
 ///
-/// Modifier: 1× tippen = gilt für die nächste Taste oder den nächsten Klick, 2× = fest,
-/// 3× = aus. Damit gehen auch Kombinationen, die nicht als Knopf da sind (z. B. ⇧ fest + Alt+Tab
-/// = rückwärts schalten), und Strg/⌘+Klick.
+/// Modifiers: tap once = applies to the next key or click, twice = locked, three times = off.
+/// This also covers combos without a button (e.g. ⇧ locked + Alt+Tab = cycle backwards) and
+/// Ctrl/⌘+click.
 struct KeyBarView: View {
     let remote: RemoteController
     @Binding var targetOS: TargetOS
@@ -72,7 +72,7 @@ struct KeyBarView: View {
                 targetOSSwitch
 
                 Button(action: onSendText) {
-                    Label("Text/Passwort", systemImage: "key.horizontal").keyCap()
+                    Label("Text/Password", systemImage: "key.horizontal").keyCap()
                 }
                 .buttonStyle(KeyCapStyle(state: nil))
 
@@ -112,9 +112,9 @@ struct KeyBarView: View {
         .background(.bar)
     }
 
-    /// Umschalter Windows/Linux ↔ macOS – bestimmt Modifier-Beschriftung und Kürzel.
+    /// Windows/Linux ↔ macOS switch – determines modifier labels and shortcuts.
     private var targetOSSwitch: some View {
-        Picker("Zielsystem", selection: $targetOS) {
+        Picker("Target system", selection: $targetOS) {
             Image(systemName: "pc").tag(TargetOS.windows)
                 .accessibilityLabel("Windows / Linux")
             Image(systemName: "apple.logo").tag(TargetOS.macOS)
@@ -122,7 +122,7 @@ struct KeyBarView: View {
         }
         .pickerStyle(.segmented)
         .fixedSize()
-        .onChange(of: targetOS) { remote.releaseAll() }   // eingerastete Modifier gehören zum alten System
+        .onChange(of: targetOS) { remote.releaseAll() }   // latched modifiers belong to the old system
     }
 
     private var separator: some View {
@@ -148,7 +148,7 @@ struct KeyBarView: View {
             .keyCap()
         }
         .buttonStyle(KeyCapStyle(state: state))
-        .accessibilityValue(state == nil ? "aus" : state == .once ? "einmal" : "fest")
+        .accessibilityValue(state == nil ? String(localized: "off") : state == .once ? String(localized: "once") : String(localized: "locked"))
     }
 }
 

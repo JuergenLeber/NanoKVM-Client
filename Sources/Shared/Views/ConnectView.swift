@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Verbindungsdialog. Host/Benutzer in UserDefaults, Passwort in der Keychain.
+/// Connection dialog. Host/user in UserDefaults, password in the Keychain.
 struct ConnectView: View {
     var onConnect: (DeviceConfig, String) -> Void
 
@@ -14,7 +14,7 @@ struct ConnectView: View {
     var body: some View {
         Form {
             Section("NanoKVM") {
-                TextField("Adresse (IP oder Hostname)", text: $host)
+                TextField("Address (IP or hostname)", text: $host)
                     #if os(iOS)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -22,19 +22,19 @@ struct ConnectView: View {
                     #endif
                 Toggle("HTTPS", isOn: $useHTTPS)
                 if useHTTPS {
-                    Toggle("Selbstsigniertes Zertifikat erlauben", isOn: $allowSelfSigned)
+                    Toggle("Allow self-signed certificate", isOn: $allowSelfSigned)
                 }
             }
-            Section("Anmeldung") {
-                TextField("Benutzer", text: $username)
+            Section("Login") {
+                TextField("User", text: $username)
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     #endif
-                SecureField("Passwort", text: $password)
-                Toggle("Passwort im Schlüsselbund speichern", isOn: $savePassword)
+                SecureField("Password", text: $password)
+                Toggle("Save password in Keychain", isOn: $savePassword)
             }
-            Button("Verbinden", action: connect)
+            Button("Connect", action: connect)
                 .keyboardShortcut(.defaultAction)
                 .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty)
         }

@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 import Observation
 
-/// Bündelt eine Verbindung: Login, Video, HID. Plattformunabhängig –
-/// die Plattformschicht (macOS/iOS) übersetzt nur Eingaben und zeigt Bilder an.
+/// Bundles one connection: login, video, HID. Platform-independent –
+/// the platform layer (macOS/iOS) only translates input and displays frames.
 @Observable
 final class RemoteController {
     enum State: Equatable {
@@ -15,7 +15,7 @@ final class RemoteController {
     private(set) var state: State = .connecting
     private(set) var videoSize: CGSize = .zero
 
-    /// Direkt an die Bild-View, ohne SwiftUI-Neuberechnung pro Frame.
+    /// Goes straight to the image view, without a SwiftUI update per frame.
     @ObservationIgnored var onFrame: ((CGImage) -> Void)?
 
     let session: NanoKVMSession
@@ -35,7 +35,7 @@ final class RemoteController {
             try await session.login(password: password)
 
             hid.onDisconnect = { [weak self] error in
-                DispatchQueue.main.async { self?.state = .failed("HID getrennt: \(error?.localizedDescription ?? "-")") }
+                DispatchQueue.main.async { self?.state = .failed(String(localized: "HID disconnected: \(error?.localizedDescription ?? "-")")) }
             }
             try hid.connect(session: session)
 
@@ -46,8 +46,8 @@ final class RemoteController {
                 self.onFrame?(image)
             }
             video.onEnd = { [weak self] error in
-                // TODO: automatischer Reconnect mit Backoff
-                if let error { self?.state = .failed("Video beendet: \(error.localizedDescription)") }
+                // TODO: automatic reconnect with backoff
+                if let error { self?.state = .failed(String(localized: "Video ended: \(error.localizedDescription)")) }
             }
             try video.start(session: session)
 
@@ -65,7 +65,7 @@ final class RemoteController {
         session.invalidate()
     }
 
-    // MARK: Tastatur
+    // MARK: Keyboard
 
     func key(_ usage: UInt8, down: Bool) {
         guard keyboard.key(usage, down: down) else { return }
@@ -77,20 +77,20 @@ final class RemoteController {
         if keyboard.modifier(bit, down: down) { sendKeyboardState() }
     }
 
-    /// Aktueller Zustand = echte Tasten + eingerastete Modifier + Modifier einer laufenden Kombination.
+    /// Current state = physical keys + latched modifiers + modifiers of a running combo.
     private func sendKeyboardState() {
         var bytes = keyboard.bytes
         bytes[0] |= latchMask | comboModifiers
         hid.sendKeyboard(bytes)
     }
 
-    /// Einmal drücken und loslassen (z. B. Caps Lock).
+    /// Press and release once (e.g. Caps Lock).
     func tap(_ usage: UInt8) {
         key(usage, down: true)
         key(usage, down: false)
     }
 
-    /// Kombination senden, z. B. Ctrl+Alt+Entf.
+    /// Sends a combo, e.g. Ctrl+Alt+Del.
     func sendCombo(modifiers: UInt8, key usage: UInt8) {
         heldComboRelease?.cancel()
         comboModifiers = modifiers
@@ -100,9 +100,9 @@ final class RemoteController {
         sendKeyboardState()
     }
 
-    /// Wie `sendCombo`, aber die Modifier bleiben noch `holdFor` gedrückt. Erneutes Antippen
-    /// innerhalb der Zeit schickt nur die Taste nochmal – so lässt sich mit Alt+Tab bzw. ⌘⇥
-    /// durch die Fenster schalten; losgelassen wird erst danach (= Auswahl übernehmen).
+    /// Like `sendCombo`, but the modifiers stay pressed for `holdFor`. Tapping again within that
+    /// time only sends the key again – this way Alt+Tab or ⌘⇥ cycles through windows; the
+    /// modifiers are released afterwards (= accept the selection).
     @MainActor
     func holdCombo(modifiers: UInt8, key usage: UInt8, holdFor duration: Duration = .seconds(1)) {
         heldComboRelease?.cancel()
@@ -122,21 +122,21 @@ final class RemoteController {
     @ObservationIgnored private var comboModifiers: UInt8 = 0
     @ObservationIgnored private var heldComboRelease: Task<Void, Never>?
 
-    // MARK: Eingerastete Modifier (Tastenleiste)
+    // MARK: Latched modifiers (key bar)
 
     enum ModifierLatch {
-        /// Gilt für die nächste Taste bzw. den nächsten Klick.
+        /// Applies to the next key or the next click.
         case once
-        /// Bleibt gedrückt, bis er wieder gelöst wird.
+        /// Stays pressed until released again.
         case locked
     }
 
-    /// HID-Modifier-Bit → Zustand. Wird beobachtet, damit die Tastenleiste ihn anzeigt.
+    /// HID modifier bit → state. Observed so the key bar can show it.
     private(set) var latches: [UInt8: ModifierLatch] = [:]
 
     private var latchMask: UInt8 { latches.keys.reduce(0, |) }
 
-    /// Aus → einmal → fest → aus.
+    /// Off → once → locked → off.
     func cycleLatch(_ bit: UInt8) {
         switch latches[bit] {
         case nil: latches[bit] = .once
@@ -152,13 +152,13 @@ final class RemoteController {
         if latches.count != before { sendKeyboardState() }
     }
 
-    /// Modifier allein drücken und loslassen (z. B. Windows-Taste).
+    /// Press and release a modifier on its own (e.g. the Windows key).
     func tapModifier(_ bit: UInt8) {
         modifier(bit, down: true)
         modifier(bit, down: false)
     }
 
-    // MARK: Text tippen (Bildschirmtastatur)
+    // MARK: Typing text (on-screen keyboard)
 
     private enum TypingItem {
         case text(String, language: String)
@@ -168,8 +168,8 @@ final class RemoteController {
     @ObservationIgnored private var typingQueue: [TypingItem] = []
     @ObservationIgnored private var isTyping = false
 
-    /// Text über `/api/hid/paste` tippen. Reihenfolge bleibt erhalten, auch gemischt mit `typeKey`;
-    /// Zeichen, die während einer laufenden Anfrage kommen, werden zu einer Anfrage zusammengefasst.
+    /// Types text via `/api/hid/paste`. Order is preserved, also when mixed with `typeKey`;
+    /// characters arriving while a request is running are merged into one request.
     @MainActor
     func type(_ text: String, language: String) {
         if case .text(let pending, let pendingLanguage)? = typingQueue.last,
@@ -181,7 +181,7 @@ final class RemoteController {
         drainTypingQueue()
     }
 
-    /// Einzelne Taste in derselben Warteschlange wie `type` (z. B. Backspace).
+    /// A single key in the same queue as `type` (e.g. Backspace).
     @MainActor
     func typeKey(_ usage: UInt8) {
         typingQueue.append(.key(usage))
@@ -217,7 +217,7 @@ final class RemoteController {
         hid.sendMouse(mouse.bytes())
     }
 
-    // MARK: Maus (absolut)
+    // MARK: Mouse (absolute)
 
     func mouseMove(nx: Double, ny: Double) {
         mouse.move(nx: nx, ny: ny)
@@ -227,10 +227,10 @@ final class RemoteController {
     func mouseButton(_ button: AbsoluteMouseReport.Button, down: Bool) {
         mouse.button(button, down: down)
         hid.sendMouse(mouse.bytes())
-        if !down { consumeOneShotLatches() }   // z. B. Strg+Klick
+        if !down { consumeOneShotLatches() }   // e.g. Ctrl+click
     }
 
-    /// steps > 0 = hoch, < 0 = runter
+    /// steps > 0 = up, < 0 = down
     func scroll(steps: Int) {
         guard steps != 0 else { return }
         let step: Int8 = steps > 0 ? 1 : -1

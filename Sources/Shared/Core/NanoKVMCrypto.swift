@@ -3,12 +3,12 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Verschlüsselt das Passwort genau so wie das NanoKVM-Web-UI:
+/// Encrypts the password exactly like the NanoKVM web UI:
 /// `encodeURIComponent(CryptoJS.AES.encrypt(password, "nanokvm-sipeed-2024").toString())`.
 ///
-/// CryptoJS mit Passphrase = OpenSSL-Format: "Salted__" + 8 Byte Salt + AES-256-CBC (PKCS#7),
-/// Key und IV per EVP_BytesToKey (MD5). Der Server entschlüsselt mit aes-everywhere (gleiches Format).
-/// Das ist nur Verschleierung, keine echte Sicherheit – für ernsthaften Betrieb HTTPS nutzen.
+/// CryptoJS with a passphrase = OpenSSL format: "Salted__" + 8-byte salt + AES-256-CBC (PKCS#7),
+/// key and IV via EVP_BytesToKey (MD5). The server decrypts with aes-everywhere (same format).
+/// This is obfuscation only, not real security – use HTTPS for serious use.
 enum NanoKVMCrypto {
     static let secretKey = "nanokvm-sipeed-2024"
 
@@ -58,7 +58,7 @@ enum NanoKVMCrypto {
         return Array(out.prefix(outLength))
     }
 
-    /// Entspricht JavaScripts encodeURIComponent.
+    /// Equivalent to JavaScript's encodeURIComponent.
     static func encodeURIComponent(_ string: String) -> String {
         let unreserved = CharacterSet(charactersIn:
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")

@@ -1,15 +1,15 @@
 import UIKit
 
-/// Hardware-Tastatur am iPad → RemoteController.
+/// Hardware keyboard on iPhone/iPad → RemoteController.
 ///
-/// `UIKey.keyCode` ist bereits die USB-HID-Usage (Page 0x07), eine Tabelle wie auf dem Mac ist
-/// nicht nötig. Modifier kommen als eigene Tasten 0xE0…0xE7 in derselben Reihenfolge wie die
-/// Bits im Report (LCtrl, LShift, LAlt, LGUI, RCtrl, RShift, RAlt, RGUI).
+/// `UIKey.keyCode` already is the USB HID usage (page 0x07), so no table like on the Mac is
+/// needed. Modifiers arrive as separate keys 0xE0…0xE7 in the same order as the bits in the
+/// report (LCtrl, LShift, LAlt, LGUI, RCtrl, RShift, RAlt, RGUI).
 enum PadKeymap {
-    /// Gleicher Schlüssel wie auf dem Mac (MacKeyTranslator) – „^ und < tauschen“.
+    /// Same key as on the Mac (MacKeyTranslator) – "Swap ^ and <".
     static let swapISOKeysDefaultsKey = "swapISOKeys"
 
-    /// true, wenn die Taste weitergeleitet wurde; false → an UIKit durchreichen.
+    /// true if the key was forwarded; false → pass it on to UIKit.
     static func handle(_ key: UIKey, down: Bool, remote: RemoteController, swapISOKeys: Bool) -> Bool {
         let usage = key.keyCode.rawValue
         switch usage {

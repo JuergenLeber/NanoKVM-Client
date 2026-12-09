@@ -2,13 +2,13 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Liest `/api/stream/mjpeg` (multipart/x-mixed-replace; boundary=frame) und liefert CGImages.
+/// Reads `/api/stream/mjpeg` (multipart/x-mixed-replace; boundary=frame) and delivers CGImages.
 ///
-/// Statt die Multipart-Header zu parsen, werden JPEGs an SOI (FFD8) / EOI (FFD9) erkannt –
-/// robust und einfach. Pro Datenpaket wird nur das neueste vollständige Bild dekodiert.
+/// Instead of parsing the multipart headers, JPEGs are detected by SOI (FFD8) / EOI (FFD9) –
+/// robust and simple. Per data chunk only the newest complete frame is decoded.
 ///
-/// TODO: H.264 (`/api/stream/h264/direct` bzw. WebRTC über `/api/stream/h264`) mit
-/// VideoToolbox für weniger Latenz und Bandbreite.
+/// TODO: H.264 (`/api/stream/h264/direct` or WebRTC via `/api/stream/h264`) with
+/// VideoToolbox for lower latency and bandwidth.
 final class MJPEGStream: NSObject, URLSessionDataDelegate {
     var onFrame: ((CGImage) -> Void)?
     var onEnd: ((Error?) -> Void)?
@@ -35,7 +35,7 @@ final class MJPEGStream: NSObject, URLSessionDataDelegate {
         buffer.removeAll()
     }
 
-    // MARK: URLSessionDataDelegate (läuft auf der Delegate-Queue der Session, nicht auf main)
+    // MARK: URLSessionDataDelegate (runs on the session's delegate queue, not on main)
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         guard dataTask === task else { return }
