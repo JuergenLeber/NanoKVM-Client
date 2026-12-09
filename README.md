@@ -52,8 +52,31 @@ Starten von Xcode-Projekten. Für saubere Autovervollständigung `xcode-build-se
 
 ## iPad und iPhone
 
-Bauen: Schema **NanoKVM-iOS** in Xcode, oder
-`xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM-iOS -destination 'generic/platform=iOS Simulator' -derivedDataPath build build`.
+Bauen: Schema **NanoKVM-iOS** in Xcode, oder von der Kommandozeile.
+
+Simulator:
+
+```bash
+xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM-iOS \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
+xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/NanoKVM.app
+```
+
+Gerät (Signatur eingerichtet, siehe oben; Entwicklermodus am Gerät an unter
+Einstellungen → Datenschutz & Sicherheit → Entwicklermodus):
+
+```bash
+xcrun devicectl list devices                     # Geräte-ID ermitteln
+xcodebuild -project NanoKVMClient.xcodeproj -scheme NanoKVM-iOS \
+  -destination 'id=<GERÄTE-ID>' -derivedDataPath build \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+xcrun devicectl device install app --device <GERÄTE-ID> build/Build/Products/Debug-iphoneos/NanoKVM.app
+```
+
+`-allowProvisioningDeviceRegistration` meldet ein neues Gerät beim Team an und nimmt es ins
+Provisioning-Profil auf. Ohne das schlägt die Installation fehl („This provisioning profile cannot be
+installed on this device“). Immer die Version aus `Debug-iphoneos` installieren – die aus
+`Debug-iphonesimulator` läuft nur im Simulator („Mismatched platform“).
 
 - **Finger:** Tippen = Linksklick, Ziehen = Zeiger bewegen, Halten und Ziehen = Ziehen mit
   linker Taste, zwei Finger tippen = Rechtsklick, zwei Finger ziehen = Scrollen.
