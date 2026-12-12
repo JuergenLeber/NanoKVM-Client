@@ -39,6 +39,8 @@ targets:
       path: Sources/macOS/Info.plist
       properties:
         CFBundleDisplayName: NanoKVM
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "© Jürgen Leber"
         # macOS 15+ asks for Local Network access for non-sandboxed apps too; without it
@@ -76,6 +78,8 @@ targets:
       path: Sources/iOS/Info.plist
       properties:
         CFBundleDisplayName: NanoKVM
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHumanReadableCopyright: "© Jürgen Leber"
         UILaunchScreen: {}
         UIApplicationSceneManifest:
