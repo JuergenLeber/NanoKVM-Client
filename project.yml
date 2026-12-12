@@ -41,6 +41,9 @@ targets:
         CFBundleDisplayName: NanoKVM
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "© Jürgen Leber"
+        # macOS 15+ asks for Local Network access for non-sandboxed apps too; without it
+        # requests to the NanoKVM fail with "not connected to the internet".
+        NSLocalNetworkUsageDescription: "NanoKVM connects to your KVM device on the local network."
         NSAppTransportSecurity:
           # The NanoKVM usually runs plain http on a LAN IP
           NSAllowsLocalNetworking: true
@@ -55,6 +58,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm-client
         PRODUCT_NAME: NanoKVM
+        # No debug stub executable: its UUID never changes, and macOS' Local Network privacy
+        # caches the app by executable UUID – after the bundle ID change it kept matching the
+        # old app and blocked the connection without asking.
+        ENABLE_DEBUG_DYLIB: NO
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
 
