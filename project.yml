@@ -53,7 +53,7 @@ targets:
         com.apple.security.app-sandbox: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm
+        PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm-client
         PRODUCT_NAME: NanoKVM
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
@@ -90,7 +90,7 @@ targets:
           NSAllowsArbitraryLoads: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm
+        PRODUCT_BUNDLE_IDENTIFIER: dev.leber.nanokvm-client
         PRODUCT_NAME: NanoKVM
         TARGETED_DEVICE_FAMILY: "1,2"   # iPhone and iPad
         CODE_SIGN_STYLE: Automatic
