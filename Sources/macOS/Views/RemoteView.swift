@@ -23,6 +23,7 @@ struct RemoteView: View {
             .toolbar {
                 ToolbarItemGroup {
                     MouseJigglerMenu(remote: remote)
+                    DeviceMenu(remote: remote) { keyboardCapture.stop() }
 
                     ControlGroup {
                         Button { zoom.zoomOut() } label: {
@@ -112,7 +113,9 @@ struct RemoteView: View {
         case .failed(let message):
             banner(message)
         case .connected:
-            if keyboardCapture.isCapturing {
+            if let notice = remote.notice {
+                banner(notice)
+            } else if keyboardCapture.isCapturing {
                 banner(keyboardCapture.usesEventTap
                        ? String(localized: "Keyboard captured – ⌃⌥⎋ to release")
                        : String(localized: "Keyboard captured without system shortcuts – allow Accessibility for ⌘⇥ etc."))

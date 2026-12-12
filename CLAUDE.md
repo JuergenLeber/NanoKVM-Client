@@ -45,6 +45,10 @@ maybe Android/Windows separately later. Server code and web UI are in the fork g
   (server/service/stream/direct). New clients must wait for the next keyframe.
 - Typing text: `POST /api/hid/paste` `{content, langue}` (langue "en"/"de"/"fr"). The server silently skips
   characters it cannot map – `TypingLanguage` mirrors the character sets from server/service/hid/paste.go.
+- USB reconnect: `POST /api/hid/reset` (no body) – rebinds the USB controller (`S03usbdev restart_phy`),
+  the host sees an unplug/replug of keyboard, mouse and virtual drive; answers after 1–3 s.
+- ATX: `POST /api/vm/gpio` `{type: "power"|"reset", duration: ms}` (web UI: 800 ms short, 12 s force off),
+  `GET /api/vm/gpio` → `{pwr, hdd}` LEDs (web UI polls every 5 s). Read failure = no ATX → buttons hidden.
 - Mouse jiggler: `GET /api/vm/mouse-jiggler` → `{enabled, mode}`, `POST /api/vm/mouse-jiggler/` (note the
   trailing slash, that is how the route is registered) `{enabled, mode}`; mode "relative"/"absolute",
   off = enabled false. Firmware without it answers 404 → the app hides the control.

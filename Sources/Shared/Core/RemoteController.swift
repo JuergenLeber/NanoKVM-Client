@@ -68,6 +68,7 @@ final class RemoteController {
         do {
             try await openStreams(password: password)
             state = .connected
+            startATXPolling()
             await loadMouseJiggler()
         } catch {
             state = .failed(error.localizedDescription)
@@ -76,6 +77,8 @@ final class RemoteController {
 
     func disconnect() {
         isClosed = true
+        atxPollTask?.cancel()
+        noticeTask?.cancel()
         reconnectTask?.cancel()
         reconnectTask = nil
         password = nil
@@ -194,6 +197,7 @@ final class RemoteController {
         // Release anything the target may still consider pressed from before the drop.
         hid.sendKeyboard(keyboard.bytes)
         hid.sendMouse(mouse.bytes())
+        startATXPolling()
         Task { await loadMouseJiggler() }
     }
 
@@ -242,6 +246,120 @@ final class RemoteController {
             print("[RemoteController] mouse jiggler error: \(error)")
             mouseJiggler = previous
             await loadMouseJiggler()   // show what the server really has
+        }
+    }
+
+    // MARK: Device actions: USB reconnect and ATX buttons
+
+    /// Power LED of the target; nil = the NanoKVM cannot read it → the UI hides the ATX buttons.
+    /// Without the ATX cable the LED simply reads as off.
+    private(set) var isTargetPowered: Bool?
+    /// A device action is running – the menu is disabled meanwhile.
+    private(set) var isPerformingDeviceAction = false
+    /// Short status text after a device action, shown in the banner for a few seconds.
+    private(set) var notice: String?
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
+    @ObservationIgnored private var atxPollTask: Task<Void, Never>?
+
+    enum DeviceAction: Identifiable {
+        case reconnectUSB, powerShort, powerLong, reset
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .reconnectUSB: return String(localized: "Reconnect USB")
+            case .powerShort: return String(localized: "Power Button")
+            case .powerLong: return String(localized: "Force Power Off")
+            case .reset: return String(localized: "Reset Button")
+            }
+        }
+
+        var explanation: String {
+            switch self {
+            case .reconnectUSB:
+                return String(localized: "Unplugs and replugs keyboard, mouse and virtual drive on the target – helps when the target ejected the USB device or ignores input.")
+            case .powerShort:
+                return String(localized: "Presses the target's power button briefly – switches it on, or asks the operating system to shut down.")
+            case .powerLong:
+                return String(localized: "Holds the target's power button for 12 seconds – switches it off hard, unsaved data is lost.")
+            case .reset:
+                return String(localized: "Presses the target's reset button – restarts it immediately, unsaved data is lost.")
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .reconnectUSB: return "cable.connector"
+            case .powerShort: return "power"
+            case .powerLong: return "power.circle.fill"
+            case .reset: return "arrow.counterclockwise"
+            }
+        }
+
+        /// Everything except the USB reconnect affects a running operating system.
+        var isDestructive: Bool { self == .powerLong || self == .reset }
+    }
+
+    @MainActor
+    func perform(_ action: DeviceAction) async {
+        guard !isPerformingDeviceAction else { return }
+        isPerformingDeviceAction = true
+        defer { isPerformingDeviceAction = false }
+        showNotice(String(localized: "\(action.title) …"), for: nil)
+        do {
+            switch action {
+            case .reconnectUSB:
+                releaseAll()
+                try await session.resetUSB()
+                // The new USB device starts without pressed keys; keep our state in line.
+                releaseAll()
+            case .powerShort:
+                try await session.pressATX(.power, milliseconds: 800)
+            case .powerLong:
+                try await session.pressATX(.power, milliseconds: 12_000)
+            case .reset:
+                try await session.pressATX(.reset, milliseconds: 800)
+            }
+            showNotice(String(localized: "\(action.title): done"))
+            await loadATXState()
+        } catch {
+            showNotice(String(localized: "\(action.title) failed: \(error.localizedDescription)"), for: .seconds(6))
+        }
+    }
+
+    @MainActor
+    private func showNotice(_ text: String, for duration: Duration? = .seconds(3)) {
+        noticeTask?.cancel()
+        notice = text
+        guard let duration else { return }
+        noticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
+
+    @MainActor
+    private func loadATXState() async {
+        do {
+            let state = try await session.atxState()
+            if isTargetPowered != state.pwr { isTargetPowered = state.pwr }
+        } catch {
+            isTargetPowered = nil
+        }
+    }
+
+    /// Keeps the power LED current like the web UI does (every 5 seconds).
+    @MainActor
+    private func startATXPolling() {
+        atxPollTask?.cancel()
+        atxPollTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.state == .connected else { return }
+                await self.loadATXState()
+                try? await Task.sleep(for: .seconds(5))
+            }
         }
     }
 

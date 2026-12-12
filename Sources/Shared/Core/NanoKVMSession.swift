@@ -115,6 +115,39 @@ final class NanoKVMSession: NSObject, URLSessionDelegate {
                                        json: Body(enabled: enabled, mode: mode))
     }
 
+    // MARK: USB and ATX (server/service/hid/status.go, server/service/vm/gpio.go)
+
+    /// Unplugs and replugs the NanoKVM's USB gadget (keyboard, mouse, virtual drive): the server
+    /// rebinds the USB controller and reopens the HID devices. Answers after 1–3 seconds.
+    func resetUSB() async throws {
+        let _: Empty? = try await call("api/hid/reset", method: "POST")
+    }
+
+    enum ATXButton: String {
+        case power, reset
+    }
+
+    /// Presses a button on the target's mainboard header for `milliseconds`
+    /// (web UI: 800 ms for a short press, 12 s to force power off).
+    func pressATX(_ button: ATXButton, milliseconds: Int) async throws {
+        struct Body: Encodable { let type: String; let duration: Int }
+        let _: Empty? = try await call("api/vm/gpio", method: "POST",
+                                       json: Body(type: button.rawValue, duration: milliseconds))
+    }
+
+    struct ATXState: Decodable {
+        /// Power LED of the target is on.
+        let pwr: Bool
+        /// HDD LED (only on the first hardware revision, otherwise always false).
+        let hdd: Bool
+    }
+
+    /// Throws on hardware without ATX connection (the server cannot read the LED GPIO).
+    func atxState() async throws -> ATXState {
+        guard let state: ATXState = try await call("api/vm/gpio") else { throw NanoKVMError.notSupported }
+        return state
+    }
+
     // MARK: REST helper
 
     private struct Empty: Decodable {}

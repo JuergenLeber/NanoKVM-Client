@@ -23,6 +23,10 @@ Status: early version, works on Mac and iPad; not every feature has been tested 
 - Send text and passwords to the target
 - Mouse jiggler (off / relative / absolute) as the first toolbar item – only shown if the NanoKVM
   firmware offers it (`/api/vm/mouse-jiggler`); the icon shows whether it is active
+- "Power and USB" menu (power icon, green while the target's power LED is on; without the ATX cable the LED reads as off): reconnect USB
+  (`/api/hid/reset`, replugs keyboard, mouse and virtual drive) and – if the NanoKVM has the ATX
+  connection – power button (short / 12 s force off) and reset button (`/api/vm/gpio`), each with a
+  confirmation
 - Password stored in the Keychain
 - UI in English and German (follows the system language)
 
@@ -144,4 +148,4 @@ icon set (rounded square with margin and shadow) into the asset catalogs.
       events for F1–F12 instead of keys – either add a hint or capture NX_SYSDEFINED events
 - [ ] Manage multiple devices, Bonjour discovery
 - [ ] macOS: menu commands, full screen, hide the local pointer over the picture
-- [ ] Virtual media (mount ISO), ATX power/reset via the REST API
+- [ ] Virtual media (mount ISO)

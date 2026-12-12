@@ -38,6 +38,7 @@ struct RemoteView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 MouseJigglerMenu(remote: remote)
+                DeviceMenu(remote: remote)
 
                 Button {
                     showsSoftwareKeyboard.toggle()
@@ -156,7 +157,7 @@ struct RemoteView: View {
         case .failed(let message):
             banner(message)
         case .connected:
-            EmptyView()
+            if let notice = remote.notice { banner(notice) }
         }
     }
 

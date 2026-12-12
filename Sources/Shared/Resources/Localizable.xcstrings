@@ -1,7 +1,44 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fehlgeschlagen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ failed: %2$@"
+          }
+        }
+      }
+    },
+    "%@ …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ …"
+          }
+        }
+      }
+    },
+    "%@: done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: erledigt"
+          }
+        }
+      }
+    },
     "%@× · Fit": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -12,6 +49,7 @@
       }
     },
     "%lld characters cannot be typed in %@ – “Show” reveals which.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -38,6 +76,7 @@
       }
     },
     "Address (IP or hostname)": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -48,6 +87,7 @@
       }
     },
     "Allow self-signed certificate": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -58,6 +98,7 @@
       }
     },
     "At most %lld characters at a time.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -78,6 +119,7 @@
       }
     },
     "Cannot be typed in %@: %@": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -94,6 +136,7 @@
       }
     },
     "Caps Lock": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -104,6 +147,7 @@
       }
     },
     "Capture Keyboard": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -114,6 +158,7 @@
       }
     },
     "Clicking into the picture captures the keyboard, ⌃⌥⎋ releases it": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -124,6 +169,7 @@
       }
     },
     "Connect": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -134,6 +180,7 @@
       }
     },
     "Connecting …": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -144,6 +191,7 @@
       }
     },
     "Connection lost – reconnecting (attempt %lld) …": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -154,6 +202,7 @@
       }
     },
     "Connection lost – reconnecting …": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -164,6 +213,7 @@
       }
     },
     "Contains dead keys (e.g. ^ or ´) – the target may combine them with the next character.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -174,6 +224,7 @@
       }
     },
     "Ctrl": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -184,6 +235,7 @@
       }
     },
     "Ctrl+Alt+Del": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -194,6 +246,7 @@
       }
     },
     "Delete": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -204,6 +257,7 @@
       }
     },
     "Disconnect": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -214,6 +268,7 @@
       }
     },
     "End": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -224,6 +279,7 @@
       }
     },
     "English (US)": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -233,10 +289,8 @@
         }
       }
     },
-    "F%lld": {
-      "shouldTranslate": false
-    },
     "Fit to Window": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -246,7 +300,18 @@
         }
       }
     },
+    "Force Power Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hart ausschalten"
+          }
+        }
+      }
+    },
     "Force Quit": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -257,6 +322,7 @@
       }
     },
     "French": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -267,6 +333,7 @@
       }
     },
     "Function Keys": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -277,6 +344,7 @@
       }
     },
     "German": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -287,6 +355,7 @@
       }
     },
     "H.264 (less bandwidth)": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -296,10 +365,8 @@
         }
       }
     },
-    "HTTPS": {
-      "shouldTranslate": false
-    },
     "Have the target type text or a password": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -310,6 +377,7 @@
       }
     },
     "Hide Key Bar": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -320,6 +388,7 @@
       }
     },
     "Hide Keyboard": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -329,7 +398,18 @@
         }
       }
     },
+    "Holds the target's power button for 12 seconds – switches it off hard, unsaved data is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hält den Power-Knopf des Zielrechners 12 Sekunden gedrückt – schaltet ihn hart aus, ungesicherte Daten gehen verloren."
+          }
+        }
+      }
+    },
     "Home": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -340,6 +420,7 @@
       }
     },
     "Insert": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -350,6 +431,7 @@
       }
     },
     "Invalid address": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -360,6 +442,7 @@
       }
     },
     "Keyboard": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -370,6 +453,7 @@
       }
     },
     "Keyboard captured without system shortcuts – allow Accessibility for ⌘⇥ etc.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -380,6 +464,7 @@
       }
     },
     "Keyboard captured – ⌃⌥⎋ to release": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -390,6 +475,7 @@
       }
     },
     "Lock Screen": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -400,6 +486,7 @@
       }
     },
     "Login": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -410,6 +497,7 @@
       }
     },
     "Login failed: %@": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -420,6 +508,7 @@
       }
     },
     "MJPEG (most compatible)": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -430,6 +519,7 @@
       }
     },
     "More Keys": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -440,6 +530,7 @@
       }
     },
     "Mouse Jiggler – keeps the target awake": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -450,6 +541,7 @@
       }
     },
     "Mouse Jiggler: %@": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -460,6 +552,7 @@
       }
     },
     "Mouse Jiggler: Off": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -470,6 +563,7 @@
       }
     },
     "Mouse jiggler: moves the mouse regularly so the target does not go to sleep": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -479,10 +573,8 @@
         }
       }
     },
-    "NanoKVM": {
-      "shouldTranslate": false
-    },
     "Not logged in": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -493,6 +585,7 @@
       }
     },
     "Not supported by this NanoKVM": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -513,6 +606,7 @@
       }
     },
     "Page Down": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -523,6 +617,7 @@
       }
     },
     "Page Up": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -533,6 +628,7 @@
       }
     },
     "Password": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -542,7 +638,68 @@
         }
       }
     },
+    "Power Button": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power-Knopf"
+          }
+        }
+      }
+    },
+    "Power LED: off (or ATX not connected)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power-LED: aus (oder ATX nicht angeschlossen)"
+          }
+        }
+      }
+    },
+    "Power LED: on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power-LED: an"
+          }
+        }
+      }
+    },
+    "Power and USB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power und USB"
+          }
+        }
+      }
+    },
+    "Power and USB – Power LED off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power und USB – Power-LED aus"
+          }
+        }
+      }
+    },
+    "Power and USB – Power LED on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power und USB – Power-LED an"
+          }
+        }
+      }
+    },
     "Press Enter afterwards": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -552,12 +709,53 @@
         }
       }
     },
+    "Presses the target's power button briefly – switches it on, or asks the operating system to shut down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drückt kurz den Power-Knopf des Zielrechners – schaltet ihn ein oder bittet das Betriebssystem, herunterzufahren."
+          }
+        }
+      }
+    },
+    "Presses the target's reset button – restarts it immediately, unsaved data is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drückt den Reset-Knopf des Zielrechners – startet ihn sofort neu, ungesicherte Daten gehen verloren."
+          }
+        }
+      }
+    },
     "Print Screen": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Druck"
+          }
+        }
+      }
+    },
+    "Reconnect USB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB neu verbinden"
+          }
+        }
+      }
+    },
+    "Reconnect USB, power and reset buttons of the target": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB neu verbinden, Power- und Reset-Knopf des Zielrechners"
           }
         }
       }
@@ -573,6 +771,7 @@
       }
     },
     "Release Keyboard": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -583,6 +782,7 @@
       }
     },
     "Request failed: %@": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -592,7 +792,18 @@
         }
       }
     },
+    "Reset Button": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset-Knopf"
+          }
+        }
+      }
+    },
     "Save password in Keychain": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -603,6 +814,7 @@
       }
     },
     "Send": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -613,6 +825,7 @@
       }
     },
     "Send Text": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -623,6 +836,7 @@
       }
     },
     "Send Text/Password": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -633,6 +847,7 @@
       }
     },
     "Send Text/Password …": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -643,6 +858,7 @@
       }
     },
     "Settings": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -653,6 +869,7 @@
       }
     },
     "Show": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -663,6 +880,7 @@
       }
     },
     "Show Key Bar": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -673,6 +891,7 @@
       }
     },
     "Show Keyboard": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -683,6 +902,7 @@
       }
     },
     "Swap ^ and <": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -693,6 +913,7 @@
       }
     },
     "Target keyboard layout": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -703,6 +924,7 @@
       }
     },
     "Target keyboard layout (on-screen keyboard)": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -713,6 +935,7 @@
       }
     },
     "Target system": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -723,6 +946,7 @@
       }
     },
     "Target system (key bar)": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -733,6 +957,7 @@
       }
     },
     "Task Manager": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -743,6 +968,7 @@
       }
     },
     "Text or password": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -753,6 +979,7 @@
       }
     },
     "Text/Password": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -763,6 +990,7 @@
       }
     },
     "Typed character by character on the target's keyboard (about 30 ms per character). The layout must match the one set on the target.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -772,7 +1000,18 @@
         }
       }
     },
+    "Unplugs and replugs keyboard, mouse and virtual drive on the target – helps when the target ejected the USB device or ignores input.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steckt Tastatur, Maus und virtuelles Laufwerk am Zielrechner ab und wieder an – hilft, wenn der Zielrechner das USB-Gerät ausgeworfen hat oder Eingaben ignoriert."
+          }
+        }
+      }
+    },
     "User": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -783,6 +1022,7 @@
       }
     },
     "Video": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -792,10 +1032,8 @@
         }
       }
     },
-    "Windows / Linux": {
-      "shouldTranslate": false
-    },
     "Zoom In": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -806,6 +1044,7 @@
       }
     },
     "Zoom Out": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -816,6 +1055,7 @@
       }
     },
     "Zoom: pinch on the trackpad or ⌘+ / ⌘− / ⌘0": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -826,6 +1066,7 @@
       }
     },
     "locked": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -835,10 +1076,8 @@
         }
       }
     },
-    "macOS": {
-      "shouldTranslate": false
-    },
     "off": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -849,6 +1088,7 @@
       }
     },
     "once": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
