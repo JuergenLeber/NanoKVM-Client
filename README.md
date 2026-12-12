@@ -127,6 +127,23 @@ installed on this device"). Always install the build from `Debug-iphoneos` – t
 - **On-screen keyboard:** types via `/api/hid/paste`. The target's layout under *Settings* must match
   (German/English/French).
 
+## Mac release (Developer ID, notarized)
+
+Daily builds use development signing. For a Mac build that others can open without a Gatekeeper
+warning:
+
+```bash
+# once: app-specific password from account.apple.com → Sign-In and Security
+xcrun notarytool store-credentials nanokvm-notary --apple-id <APPLE_ID> --team-id <TEAM_ID>
+
+scripts/release-mac.sh                 # archive, Developer ID, notarize, staple
+scripts/release-mac.sh --skip-notarize # sign only, to try out the export
+```
+
+The result is `build/release/NanoKVM-<version>.dmg` and `.zip`. The version comes from
+`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml`. Xcode creates the Developer ID
+certificate on the first export if needed.
+
 ## Localization
 
 English is the source language. Translations live in string catalogs:
