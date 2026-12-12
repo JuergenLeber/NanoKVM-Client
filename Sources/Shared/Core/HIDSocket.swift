@@ -31,12 +31,14 @@ final class HIDSocket {
         heartbeatTask = Task { [weak self] in
             while !Task.isCancelled {
                 self?.send(.heartbeat, payload: [])
+                self?.ping(task)
                 try? await Task.sleep(for: .seconds(10))
             }
         }
     }
 
     func disconnect() {
+        pongPending = false
         heartbeatTask?.cancel()
         heartbeatTask = nil
         task?.cancel(with: .goingAway, reason: nil)
@@ -53,6 +55,34 @@ final class HIDSocket {
         }
     }
 
+    /// A connection that died without closing (Wi-Fi gone, device rebooted) only shows up
+    /// when something has to come back – the pong. No pong until the next heartbeat = dead.
+    private var pongPending = false
+
+    private func ping(_ task: URLSessionWebSocketTask) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.task === task else { return }
+            if self.pongPending {
+                self.fail(task, URLError(.timedOut))
+                return
+            }
+            self.pongPending = true
+            task.sendPing { [weak self] error in
+                DispatchQueue.main.async {
+                    guard let self, self.task === task else { return }
+                    if let error { self.fail(task, error) } else { self.pongPending = false }
+                }
+            }
+        }
+    }
+
+    /// Reports the end of `task` once and stops using it. Main thread only.
+    private func fail(_ task: URLSessionWebSocketTask, _ error: Error) {
+        guard self.task === task else { return }
+        disconnect()
+        onDisconnect?(error)
+    }
+
     private func receiveLoop(_ task: URLSessionWebSocketTask) {
         task.receive { [weak self] result in
             guard let self, self.task === task else { return }
@@ -63,7 +93,7 @@ final class HIDSocket {
             case .success:
                 self.receiveLoop(task)
             case .failure(let error):
-                self.onDisconnect?(error)
+                DispatchQueue.main.async { self.fail(task, error) }
             }
         }
     }

@@ -69,6 +69,8 @@ struct RemoteView: View {
         .onChange(of: scenePhase) { _, phase in
             // App in the background → keyUp never arrives, so release everything.
             if phase != .active { remote.releaseAll() }
+            // The system usually drops the connections in the background; don't wait for the backoff.
+            if phase == .active { remote.reconnectNow() }
         }
         .onDisappear { remote.disconnect() }
     }
@@ -139,6 +141,10 @@ struct RemoteView: View {
         switch remote.state {
         case .connecting:
             banner(String(localized: "Connecting …"))
+        case .reconnecting(let attempt):
+            banner(attempt > 1
+                   ? String(localized: "Connection lost – reconnecting (attempt \(attempt)) …")
+                   : String(localized: "Connection lost – reconnecting …"))
         case .failed(let message):
             banner(message)
         case .connected:

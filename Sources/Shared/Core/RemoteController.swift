@@ -9,6 +9,8 @@ final class RemoteController {
     enum State: Equatable {
         case connecting
         case connected
+        /// The connection dropped; a new attempt starts after a growing delay.
+        case reconnecting(attempt: Int)
         case failed(String)
     }
 
@@ -24,33 +26,22 @@ final class RemoteController {
     @ObservationIgnored private var keyboard = KeyboardReport()
     @ObservationIgnored private var mouse = AbsoluteMouseReport()
 
+    /// Kept in memory only, so a dropped connection can log in again (the token may have expired).
+    @ObservationIgnored private var password: String?
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var reconnectAttempt = 0
+    @ObservationIgnored private var isClosed = false
+
     init(config: DeviceConfig) {
         session = NanoKVMSession(config: config)
     }
 
     @MainActor
     func connect(password: String) async {
+        self.password = password
         state = .connecting
         do {
-            try await session.login(password: password)
-
-            hid.onDisconnect = { [weak self] error in
-                DispatchQueue.main.async { self?.state = .failed(String(localized: "HID disconnected: \(error?.localizedDescription ?? "-")")) }
-            }
-            try hid.connect(session: session)
-
-            video.onFrame = { [weak self] image in
-                guard let self else { return }
-                let size = CGSize(width: image.width, height: image.height)
-                if size != self.videoSize { self.videoSize = size }
-                self.onFrame?(image)
-            }
-            video.onEnd = { [weak self] error in
-                // TODO: automatic reconnect with backoff
-                if let error { self?.state = .failed(String(localized: "Video ended: \(error.localizedDescription)")) }
-            }
-            try video.start(session: session)
-
+            try await openStreams(password: password)
             state = .connected
             await loadMouseJiggler()
         } catch {
@@ -59,11 +50,102 @@ final class RemoteController {
     }
 
     func disconnect() {
+        isClosed = true
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        password = nil
         typingQueue.removeAll()
         releaseAll()
         video.stop()
         hid.disconnect()
         session.invalidate()
+    }
+
+    /// Skips the remaining wait of a pending reconnect (e.g. when the app comes back to the foreground).
+    @MainActor
+    func reconnectNow() {
+        // Only while waiting; an attempt that is already running is left alone.
+        guard case .reconnecting = state, reconnectTask != nil else { return }
+        startReconnect(after: .zero)
+    }
+
+    /// Login, HID WebSocket and video stream. Failures of the running streams lead to `connectionLost`.
+    @MainActor
+    private func openStreams(password: String) async throws {
+        try await session.login(password: password)
+
+        hid.onDisconnect = { [weak self] error in
+            DispatchQueue.main.async { self?.connectionLost(error) }
+        }
+        try hid.connect(session: session)
+
+        video.onFrame = { [weak self] image in
+            guard let self else { return }
+            let size = CGSize(width: image.width, height: image.height)
+            if size != self.videoSize { self.videoSize = size }
+            self.onFrame?(image)
+            if self.reconnectAttempt > 0 { self.reconnected() }
+        }
+        video.onEnd = { [weak self] error in
+            // Also without an error: the server closed the stream, so it is gone either way.
+            self?.connectionLost(error)
+        }
+        try video.start(session: session)
+    }
+
+    /// Delays between attempts: 1, 2, 4, 8, 16, then every 30 seconds.
+    private static func reconnectDelay(forAttempt attempt: Int) -> Duration {
+        .seconds(min(30, 1 << min(attempt - 1, 5)))
+    }
+
+    @MainActor
+    private func connectionLost(_ error: Error?) {
+        guard !isClosed, reconnectTask == nil else { return }
+        // Only an established connection is restored; a failed first login stays an error.
+        switch state {
+        case .connected, .reconnecting: break
+        case .connecting, .failed: return
+        }
+        print("[RemoteController] connection lost: \(error?.localizedDescription ?? "closed")")
+        // Nothing reaches the target until we are back – forget pressed keys and buttons.
+        heldComboRelease?.cancel()
+        comboModifiers = 0
+        keyboard.reset()
+        mouse.reset()
+        video.stop()
+        hid.disconnect()
+        reconnectAttempt += 1
+        state = .reconnecting(attempt: reconnectAttempt)
+        startReconnect(after: Self.reconnectDelay(forAttempt: reconnectAttempt))
+    }
+
+    @MainActor
+    private func startReconnect(after delay: Duration) {
+        reconnectTask?.cancel()
+        reconnectTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled, !self.isClosed, let password = self.password else { return }
+            self.reconnectTask = nil
+            do {
+                try await self.openStreams(password: password)
+                // Stays `.reconnecting` until the first frame arrives, see `reconnected()`.
+            } catch NanoKVMError.login(let message) {
+                // Wrong password now (changed on the device) – retrying would not help.
+                self.state = .failed(NanoKVMError.login(message).localizedDescription)
+            } catch {
+                self.connectionLost(error)
+            }
+        }
+    }
+
+    @MainActor
+    private func reconnected() {
+        reconnectAttempt = 0
+        state = .connected
+        // Release anything the target may still consider pressed from before the drop.
+        hid.sendKeyboard(keyboard.bytes)
+        hid.sendMouse(mouse.bytes())
+        Task { await loadMouseJiggler() }
     }
 
     // MARK: Mouse jiggler (only on firmware that offers it)

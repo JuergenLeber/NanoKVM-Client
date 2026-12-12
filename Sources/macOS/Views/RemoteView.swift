@@ -69,6 +69,10 @@ struct RemoteView: View {
             .sheet(isPresented: $showsSendText) {
                 SendTextView(remote: remote)
             }
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
+                // After sleep the connections are gone; don't wait for the backoff.
+                remote.reconnectNow()
+            }
             .onDisappear {
                 keyboardCapture.stop()
                 remote.disconnect()
@@ -99,6 +103,10 @@ struct RemoteView: View {
         switch remote.state {
         case .connecting:
             banner(String(localized: "Connecting …"))
+        case .reconnecting(let attempt):
+            banner(attempt > 1
+                   ? String(localized: "Connection lost – reconnecting (attempt \(attempt)) …")
+                   : String(localized: "Connection lost – reconnecting …"))
         case .failed(let message):
             banner(message)
         case .connected:

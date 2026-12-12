@@ -143,6 +143,26 @@
         }
       }
     },
+    "Connection lost – reconnecting (attempt %lld) …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung verloren – verbinde neu (Versuch %lld) …"
+          }
+        }
+      }
+    },
+    "Connection lost – reconnecting …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung verloren – verbinde neu …"
+          }
+        }
+      }
+    },
     "Contains dead keys (e.g. ^ or ´) – the target may combine them with the next character.": {
       "localizations": {
         "de": {
@@ -262,16 +282,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deutsch"
-          }
-        }
-      }
-    },
-    "HID disconnected: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HID getrennt: %@"
           }
         }
       }
@@ -748,16 +758,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benutzer"
-          }
-        }
-      }
-    },
-    "Video ended: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video beendet: %@"
           }
         }
       }
