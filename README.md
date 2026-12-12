@@ -8,7 +8,11 @@ Status: early version, works on Mac and iPad; not every feature has been tested 
 ## Features
 
 - Login like the web UI (CryptoJS-compatible encrypted password, JWT as cookie `nano-kvm-token`)
-- Video via MJPEG (`/api/stream/mjpeg`)
+- Video via H.264 (`/api/stream/h264/direct`, decoded in hardware with VideoToolbox) or MJPEG
+  (`/api/stream/mjpeg`); switch in the View menu (Mac) or Settings (iPhone/iPad). Falls back to MJPEG
+  automatically if the NanoKVM delivers no H.264 picture
+- Automatic reconnect when the connection drops (growing delay up to 30 s; immediately after the Mac
+  wakes or the iOS app returns to the foreground)
 - Keyboard and mouse via the WebSocket `/api/ws` (binary HID reports)
 - macOS: keyboard capture via CGEventTap (with Accessibility permission), otherwise a fallback without
   system shortcuts
@@ -138,8 +142,6 @@ icon set (rounded square with margin and shadow) into the asset catalogs.
 - [ ] Mapping options: ⌘ → Ctrl for Windows/Linux targets
 - [ ] Function keys: without "Use F1, F2, etc. keys as standard function keys", macOS sends media
       events for F1–F12 instead of keys – either add a hint or capture NX_SYSDEFINED events
-- [ ] Automatic reconnect (video and WebSocket)
-- [ ] H.264 with VideoToolbox (`/api/stream/h264/direct` or WebRTC via `/api/stream/h264`)
 - [ ] Manage multiple devices, Bonjour discovery
 - [ ] macOS: menu commands, full screen, hide the local pointer over the picture
 - [ ] Virtual media (mount ISO), ATX power/reset via the REST API

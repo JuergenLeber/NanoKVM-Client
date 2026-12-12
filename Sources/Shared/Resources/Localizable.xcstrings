@@ -286,6 +286,16 @@
         }
       }
     },
+    "H.264 (less bandwidth)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H.264 (weniger Bandbreite)"
+          }
+        }
+      }
+    },
     "HTTPS": {
       "shouldTranslate": false
     },
@@ -405,6 +415,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anmeldung fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "MJPEG (most compatible)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MJPEG (am kompatibelsten)"
           }
         }
       }
@@ -758,6 +778,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benutzer"
+          }
+        }
+      }
+    },
+    "Video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
           }
         }
       }

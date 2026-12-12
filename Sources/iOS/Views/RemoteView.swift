@@ -13,6 +13,7 @@ struct RemoteView: View {
     @State private var zoomScale: CGFloat = 1
     @State private var zoomResetRequest = 0
     @AppStorage(PadKeymap.swapISOKeysDefaultsKey) private var swapISOKeys = false
+    @AppStorage(VideoCodec.defaultsKey) private var videoCodec = VideoCodec.h264
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -66,6 +67,7 @@ struct RemoteView: View {
         .sheet(isPresented: $showsSendText, onDismiss: { screenFocusRequest += 1 }) {
             SendTextView(remote: remote)
         }
+        .onChange(of: videoCodec) { _, codec in remote.setVideoCodec(codec) }
         .onChange(of: scenePhase) { _, phase in
             // App in the background → keyUp never arrives, so release everything.
             if phase != .active { remote.releaseAll() }
@@ -112,6 +114,12 @@ struct RemoteView: View {
             }
             .pickerStyle(.menu)
             Toggle("Swap ^ and <", isOn: $swapISOKeys)
+            Picker("Video", selection: $videoCodec) {
+                ForEach(VideoCodec.allCases) { codec in
+                    Text(codec.title).tag(codec)
+                }
+            }
+            .pickerStyle(.menu)
         } label: {
             Label("Settings", systemImage: "gearshape")
         }

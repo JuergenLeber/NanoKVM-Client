@@ -40,6 +40,9 @@ maybe Android/Windows separately later. Server code and web UI are in the fork g
   - Careful: older docs online describe a JSON array format `[1, keycode, ctrl, …]` – outdated.
 - Video: `GET /api/stream/mjpeg` (multipart, boundary=frame); H.264: `/api/stream/h264` (WebRTC signaling
   via WebSocket, see web/src/pages/desktop/screen/h264-webrtc.tsx) and `/api/stream/h264/direct`.
+  The app uses the direct one (`H264Stream`): WebSocket, one binary message per frame =
+  `[keyframe 0/1][timestamp µs, 8 bytes LE][H.264 Annex B]`, SPS/PPS in-band with keyframes
+  (server/service/stream/direct). New clients must wait for the next keyframe.
 - Typing text: `POST /api/hid/paste` `{content, langue}` (langue "en"/"de"/"fr"). The server silently skips
   characters it cannot map – `TypingLanguage` mirrors the character sets from server/service/hid/paste.go.
 - Mouse jiggler: `GET /api/vm/mouse-jiggler` → `{enabled, mode}`, `POST /api/vm/mouse-jiggler/` (note the

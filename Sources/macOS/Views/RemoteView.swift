@@ -7,6 +7,7 @@ struct RemoteView: View {
     @State private var keyboardCapture: KeyboardCaptureController
     @State private var showsSendText = false
     @State private var zoom = MacZoomController()
+    @AppStorage(VideoCodec.defaultsKey) private var videoCodec = VideoCodec.h264
 
     init(remote: RemoteController, onDisconnect: @escaping () -> Void) {
         self.remote = remote
@@ -69,6 +70,7 @@ struct RemoteView: View {
             .sheet(isPresented: $showsSendText) {
                 SendTextView(remote: remote)
             }
+            .onChange(of: videoCodec) { _, codec in remote.setVideoCodec(codec) }
             .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
                 // After sleep the connections are gone; don't wait for the backoff.
                 remote.reconnectNow()

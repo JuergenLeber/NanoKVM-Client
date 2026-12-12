@@ -11,6 +11,7 @@ struct NanoKVMApp: App {
         .commands {
             KeyboardCommands()
             ZoomCommands()
+            VideoCommands()
         }
     }
 }
@@ -21,6 +22,22 @@ struct KeyboardCommands: Commands {
     var body: some Commands {
         CommandMenu("Keyboard") {
             Toggle("Swap ^ and <", isOn: $swapISOKeys)
+        }
+    }
+}
+
+/// View menu: video transport. Applies to open windows too (see RemoteView).
+struct VideoCommands: Commands {
+    @AppStorage(VideoCodec.defaultsKey) private var videoCodec = VideoCodec.h264
+
+    var body: some Commands {
+        CommandGroup(after: .toolbar) {
+            Picker("Video", selection: $videoCodec) {
+                ForEach(VideoCodec.allCases) { codec in
+                    Text(codec.title).tag(codec)
+                }
+            }
+            Divider()
         }
     }
 }

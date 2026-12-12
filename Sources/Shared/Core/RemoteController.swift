@@ -22,7 +22,12 @@ final class RemoteController {
 
     let session: NanoKVMSession
     private let hid = HIDSocket()
-    private let video = MJPEGStream()
+    @ObservationIgnored private var video: VideoStream
+    /// The codec actually in use; can differ from the setting after a fallback to MJPEG.
+    private(set) var videoCodec: VideoCodec
+    /// H.264 has shown a picture on this connection – only then is an end a lost connection
+    /// and not a sign that this NanoKVM cannot do H.264.
+    @ObservationIgnored private var hasH264Frame = false
     @ObservationIgnored private var keyboard = KeyboardReport()
     @ObservationIgnored private var mouse = AbsoluteMouseReport()
 
@@ -32,8 +37,28 @@ final class RemoteController {
     @ObservationIgnored private var reconnectAttempt = 0
     @ObservationIgnored private var isClosed = false
 
-    init(config: DeviceConfig) {
+    init(config: DeviceConfig, videoCodec: VideoCodec = .current) {
         session = NanoKVMSession(config: config)
+        self.videoCodec = videoCodec
+        video = Self.makeVideoStream(videoCodec)
+    }
+
+    private static func makeVideoStream(_ codec: VideoCodec) -> VideoStream {
+        switch codec {
+        case .h264: return H264Stream()
+        case .mjpeg: return MJPEGStream()
+        }
+    }
+
+    /// Switches the video transport of the running connection.
+    @MainActor
+    func setVideoCodec(_ codec: VideoCodec) {
+        guard codec != videoCodec else { return }
+        video.stop()
+        videoCodec = codec
+        video = Self.makeVideoStream(codec)
+        guard state == .connected else { return }   // a reconnect picks it up
+        do { try startVideo() } catch { connectionLost(error) }
     }
 
     @MainActor
@@ -78,19 +103,43 @@ final class RemoteController {
             DispatchQueue.main.async { self?.connectionLost(error) }
         }
         try hid.connect(session: session)
+        try startVideo()
+    }
 
+    @MainActor
+    private func startVideo() throws {
+        hasH264Frame = false
         video.onFrame = { [weak self] image in
             guard let self else { return }
             let size = CGSize(width: image.width, height: image.height)
             if size != self.videoSize { self.videoSize = size }
             self.onFrame?(image)
+            if self.videoCodec == .h264 { self.hasH264Frame = true }
             if self.reconnectAttempt > 0 { self.reconnected() }
         }
         video.onEnd = { [weak self] error in
+            guard let self else { return }
+            if self.videoCodec == .h264, !self.hasH264Frame, self.state == .connected {
+                // No picture at all: older firmware or no H.264 encoder – MJPEG works everywhere.
+                print("[RemoteController] H.264 failed (\(error?.localizedDescription ?? "closed")), using MJPEG")
+                self.setVideoCodec(.mjpeg)
+                return
+            }
             // Also without an error: the server closed the stream, so it is gone either way.
-            self?.connectionLost(error)
+            self.connectionLost(error)
         }
         try video.start(session: session)
+
+        if videoCodec == .h264 {
+            // Open but no decodable picture (the first keyframe is due within a few seconds).
+            let stream = video
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(8))
+                guard let self, self.video === stream, !self.hasH264Frame, self.state == .connected else { return }
+                print("[RemoteController] no H.264 picture, using MJPEG")
+                self.setVideoCodec(.mjpeg)
+            }
+        }
     }
 
     /// Delays between attempts: 1, 2, 4, 8, 16, then every 30 seconds.
